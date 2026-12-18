@@ -2898,12 +2898,13 @@ and for agent implementation patterns see Part III Part 2A.
 # Part VI — Extended Handbook: Training, Data, Retrieval, Evaluation, Systems, Safety, Domains and Theory
 
 *This part covers the remaining technical topics from the review list (items
-5–63), grouped by area and tagged with the original item numbers. It continues
-Part V: the same rules apply — mechanisms and recipes are shared knowledge;
-code was syntax-checked where self-contained, but no new GPU, benchmark,
-human-evaluation or case-study numbers were measured for this edition. Items
-that require real runs provide protocols and blank result sheets; do not cite
-unrun values.*
+5–63), grouped by area. Review-item tags are kept in §§1–6 and §10 where they
+match the master list; they were removed from §§7–8 because that portion of the
+list numbering drifted. It continues Part V: the same rules apply — mechanisms
+and recipes are shared knowledge; code was syntax-checked where self-contained,
+but no new GPU, benchmark, human-evaluation or case-study numbers were measured
+for this edition. Items that require real runs provide protocols and blank
+result sheets; do not cite unrun values.*
 
 **Jump to:** [§1 Training](#p6s1) · [§2 Changing models](#p6s2) ·
 [§3 Data](#p6s3) · [§4 Retrieval/context](#p6s4) ·
@@ -2921,8 +2922,8 @@ Mapping of this part:
 | 4 | Retrieval, context engineering and knowledge graphs | 21–24 |
 | 5 | Evaluation, reliability and integrity | 25–27 |
 | 6 | Serving, operations and systems | 28–39 |
-| 7 | Safety, security and privacy | 40–45 |
-| 8 | Domains and modalities | 46–54 |
+| 7 | Safety, security and privacy | — |
+| 8 | Domains and modalities | — |
 | 9 | Theory | 55 |
 | 10 | Document-level work, tests, key numbers and curriculum | 56–63 |
 
@@ -2938,13 +2939,14 @@ length/shape constraints, unit tests for code, or a small calibrated verifier.
 Avoid a single uncalibrated LLM judge as the only reward; it invites reward
 hacking (long outputs, repeated catchphrases, formatting tricks).
 
-TRL provides `GRPOTrainer`. A compact 8 GB recipe uses a 0.5B–1.5B model,
-small generation groups, short completions, and LoRA:
+TRL provides `GRPOTrainer`. A compact 8 GB LoRA recipe uses a 0.5B–1.5B model,
+four-completion generation groups, and short completions:
 
 ```python
 import re
 from datasets import Dataset
 from transformers import AutoTokenizer
+from peft import LoraConfig
 from trl import GRPOConfig, GRPOTrainer
 
 tok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")
@@ -2973,11 +2975,22 @@ def reward_answer(completions, answer=None, **kwargs):
         rewards.append(1.0 * exact + 0.05 * format_ok + 0.05 * concise)
     return rewards
 
+lora_cfg = LoraConfig(
+    r=16,
+    lora_alpha=32,
+    lora_dropout=0.05,
+    bias="none",
+    task_type="CAUSAL_LM",
+    target_modules=["q_proj", "k_proj", "v_proj", "o_proj",
+                    "gate_proj", "up_proj", "down_proj"],
+)
+
 cfg = GRPOConfig(
     output_dir="out/grpo",
-    num_generations=2,
+    peft_config=lora_cfg,
+    num_generations=4,
     max_prompt_length=256,
-    max_completion_length=128,
+    max_completion_length=64,
     per_device_train_batch_size=2,
     gradient_accumulation_steps=8,
     num_train_epochs=1,
@@ -3005,14 +3018,22 @@ Fit and version notes:
 
 - TRL's reward function interface changed across releases (completions as
   strings vs message lists, whether dataset columns are passed as kwargs,
-  `processing_class` vs `tokenizer`, PEFT parameters). Run one optimization
-  step and print rewards/completion lengths before a long run.
+  `processing_class` vs `tokenizer`, `peft_config` on `GRPOConfig` vs wrapping
+  with `get_peft_model`). Run one optimization step and print rewards/completion
+  lengths before a long run. If your installed TRL version has no
+  `peft_config=` argument on `GRPOConfig`, wrap the model with `get_peft_model`
+  and pass the wrapped model (or pin a version whose `GRPOConfig` accepts
+  `peft_config`); otherwise this recipe full fine-tunes and keeps a full
+  reference copy in memory.
 - Memory on 8 GB comes from `num_generations × max_completion_length` rollout
-  sequences. Start with 2 generations and 128 completion tokens on a 0.5B–1B
-  model, LoRA adapters, and gradient checkpointing; a 3B dense model with G=8
-  at 1K completions will not fit comfortably. Newer TRL versions can pair GRPO
-  with vLLM rollouts for speed; that path needs more VRAM than a plain 8 GB
-  card unless using a small model/quantization.
+  sequences. Start with 4 generations and 64 completion tokens on a 0.5B–1B
+  model with LoRA adapters (`peft_config`) and gradient checkpointing; that
+  keeps rollout tokens per prompt at 256 (4 × 64) while giving twice as many
+  within-group reward comparisons as 2 generations at 128 tokens. Raise
+  generations/completion length only after measuring peak memory; a 3B dense
+  model with `G=8` at 1K completion tokens will not fit comfortably. Newer TRL
+  versions can pair GRPO with vLLM rollouts for speed; that path needs more
+  VRAM than a plain 8 GB card unless using a small model/quantization.
 - Start with `beta` near 0.04–0.1, LR around 1e-5 (LoRA can use higher), and
   low temperature only if you still get reward variance. If all rewards in a
   group are equal, the normalized advantage is zero and no learning signal is
@@ -4418,7 +4439,7 @@ print(len(ids), tok.convert_ids_to_tokens(ids)[-8:])
 <a id="p6s7"></a>
 ## 7. Safety, security, privacy and supply chain
 
-### 7.1 Guardrail stack and threat modeling (item 40)
+### 7.1 Guardrail stack and threat modeling
 
 Guardrails are layered controls that reduce the probability and impact of
 harmful or unauthorized behavior; no single filter or prompt instruction is a
@@ -4469,7 +4490,7 @@ and tool/MCP abuse. Keep the model's system/developer policy and tool
 permissions consistent; a model that refuses in one layer can still leak via
 another tool.
 
-### 7.2 Model supply chain and safe loading (item 41)
+### 7.2 Model supply chain and safe loading
 
 A model artifact is executable-adjacent code/data: loading untrusted models
 can run arbitrary code.
@@ -4520,7 +4541,7 @@ state = load_file(str(weights_path), device="cpu")   # no pickle execution
 # model = AutoModelForCausalLM.from_pretrained(local_snapshot_dir, local_files_only=True)
 ```
 
-### 7.3 Signing and verifying artifacts (item 42)
+### 7.3 Signing and verifying artifacts
 
 Hashes detect accidental change; signatures bind an artifact to a trusted
 identity. Combine both.
@@ -4553,7 +4574,7 @@ sha256sum -c manifests/SHA256SUMS
 # cosign verify --certificate-identity ... --certificate-oidc-issuer ... $IMAGE
 ```
 
-### 7.4 Red teaming and agent attack surfaces (item 43)
+### 7.4 Red teaming and agent attack surfaces
 
 LLM agents add tool use, memory, retrieval, and multi-step execution, which
 expand the attack surface beyond chat. A red-team program turns these risks
@@ -4607,7 +4628,7 @@ def authorize_tool_call(action, args, user_id, doc_root="/srv/kb"):
     return True, "ok"
 ```
 
-### 7.5 Safety alignment and abliteration (item 44)
+### 7.5 Safety alignment and abliteration
 
 Small models need explicit safety training and evaluation; base pretraining
 does not reliably produce helpful-and-harmless behavior.
@@ -4648,7 +4669,7 @@ $$
   review on a sample, and track over-refusal on benign tasks. LLM judges can
   miss subtle unsafe content or penalize refusals; combine with human review.
 
-### 7.6 Privacy: differential privacy, federated learning and membership inference (item 45)
+### 7.6 Privacy: differential privacy, federated learning and membership inference
 
 Training and serving LLMs create privacy risk through memorization,
 extraction, membership inference, and unintended retention of user data.
@@ -4702,7 +4723,7 @@ extraction, membership inference, and unintended retention of user data.
 <a id="p6s8"></a>
 ## 8. Domain and modality extensions
 
-### 8.1 Fine-tuning vision-language models (item 46)
+### 8.1 Fine-tuning vision-language models
 
 VLMs combine a vision encoder, projector/connector, and an LLM. Small open VLMs
 (roughly 0.5B–7B class) can be adapted on consumer GPUs with parameter-
@@ -4759,7 +4780,7 @@ inputs = processor(text=prompt, images=[image], return_tensors="pt").to(model.de
   VLM that memorizes answer style can fail on new images. Keep held-out
   templates/pages and track image-token counts and latency in production.
 
-### 8.2 Speech recognition fine-tuning (item 47)
+### 8.2 Speech recognition fine-tuning
 
 Fine-tune Whisper-family or small ASR models on domain audio (accents,
 jargon, noisy environments). A typical Hugging Face flow:
@@ -4807,7 +4828,7 @@ to an optimized runtime (e.g., CTranslate2/faster-whisper-style engines where
 available) and validate conversion doesn't change WER. Evaluate end-to-end
 latency with VAD/chunking, not offline throughput alone.
 
-### 8.3 Code-specialized models (item 48)
+### 8.3 Code-specialized models
 
 Code models need repository context and executable feedback more than prose
 fluency.
@@ -4849,7 +4870,7 @@ def pass_at_k(n_samples: int, n_correct: int, k: int) -> float:
 print(pass_at_k(n_samples=20, n_correct=3, k=1))  # 0.15 on this toy example
 ```
 
-### 8.4 Voice and real-time latency (item 49)
+### 8.4 Voice and real-time latency
 
 Voice interaction is a pipeline with tight latency budgets; optimize
 **time-to-first-audio** and **turn latency**, not only tokens/s.
@@ -4880,7 +4901,7 @@ Voice interaction is a pipeline with tight latency budgets; optimize
   comprehension or make the assistant interrupt users may hurt preference;
   measure jointly.
 
-### 8.5 Robotics and vision-language-action models (item 50)
+### 8.5 Robotics and vision-language-action models
 
 A vision-language-action (VLA) policy maps camera(s), proprioception, and a
 language instruction to robot actions, typically predicted in **action chunks**
@@ -4916,7 +4937,7 @@ LLMs but data and evaluation are embodied.
   lighting changes, and recovery from perturbations; compare to scripted
   controllers/imitation baselines.
 
-### 8.6 Document AI (item 51)
+### 8.6 Document AI
 
 Document workflows (invoices, forms, contracts, receipts, reports) combine
 layout, OCR, and structured extraction. Choose pipeline based on accuracy
@@ -4972,7 +4993,7 @@ def validate_invoice(data: dict) -> Invoice | None:
         return None
 ```
 
-### 8.7 Formal math and Lean (item 52)
+### 8.7 Formal math and Lean
 
 Lean (or Coq/Isabelle) provides machine-checkable proofs. LLM-based theorem
 proving is a verifiable search problem: emit proof steps/tactics, check with
@@ -5014,7 +5035,7 @@ theorem add_comm_example (a b : Nat) : a + b = b + a := by
 lake env lean example.lean
 ```
 
-### 8.8 Tabular data and time series (item 53)
+### 8.8 Tabular data and time series
 
 For tabular and time-series tasks, strong classical baselines often beat LLMs
 at lower cost. Use LLMs for interfaces, schema understanding, feature
@@ -5060,7 +5081,7 @@ def rolling_origin(n, initial, horizon, step):
         train_end += step
 ```
 
-### 8.9 Modern sequence architectures (item 54)
+### 8.9 Modern sequence architectures
 
 Beyond the standard Transformer decoder, several architectural families change
 how tokens mix and how state/memory scales:
@@ -5286,8 +5307,8 @@ model, sequence length, optimizer, framework and hardware; tune on your data.*
 | Preference tuning coefficients | DPO `beta=0.1` (tune ~0.05–0.5), ORPO `lambda≈0.1`, KTO `beta=0.1`; LR typically well below SFT | Exact loss/coefficient definitions differ; check library. Part V §2 |
 | Inference weight memory | `bytes/param × params` + KV cache + activations/overhead | BF16/FP16 ~2 B/param; INT8 ~1 B/param; 4-bit ~0.5 B/param plus scales. Part V §11–13 |
 | KV cache per token | `2 × n_layers × n_kv_heads × head_dim × bytes_per_element` | Factor 2 = K and V; GQA/MQA reduce `n_kv_heads`; multiply by batch and sequence length. Part V §10.2, §11 |
-| Training compute | `≈ 6 × N × D` FLOPs for dense training (plus attention/long-context terms) | Full fine-tuning often >2–4× pretraining per token due backward/optimizer. Part V §10 |
-| Attention FLOPs (prefill) | `≈ 4 × seq² × d_model × n_layers` (QK^T and weights) for full attention | Decode is memory-bandwidth-bound; use measured tokens/s. Part V §10–11 |
+| Training compute | `≈ 6 × N × D` FLOPs for dense training (plus attention/long-context terms) | Per-token cost is about `6N` for forward+backward in dense training; fine-tuning has the same per-token cost as pretraining. Part V §10 |
+| Attention FLOPs (prefill) | `≈ 4 × seq² × d_model × n_layers` (QKᵀ and AV) for full attention; a causal mask roughly halves the cost | Decode is memory-bandwidth-bound; use measured tokens/s. Part V §10–11 |
 | Context budget | System 5%–15%, retrieved 30%–50%, history 15%–30%, tools 5%–20%, reserve 10%–25% + margin | Use actual tokenizer; keep static prefix first for prefix caching. Part VI §4.3 |
 | Retrieval chunking / rerank | Chunk ~256–512 tokens (128–1024), overlap ~10%–20%; retrieve 20–100, rerank to 3–8 | Tune on labeled queries; RRF constant commonly `k=60`. Part V §8, Part VI §4 |
 | Sampling defaults | Evaluation: greedy (`temperature=0`), fixed seed. Creative: temperature ~0.7–1.0, top_p ~0.9–0.95 | Changing multiple sampling knobs makes comparisons hard; record all parameters. Part V §7 |
@@ -5297,7 +5318,6 @@ model, sequence length, optimizer, framework and hardware; tune on your data.*
 | Scaling-law reminder | Chinchilla-style dense compute optimum ≈ **20 tokens/param** (2022 estimate) | Not inference-optimal; modern small models often train far beyond this. Constants/data-dependent. Part VI §9 |
 | Differential privacy | DP-SGD: clip per-example grad to `C`, add Gaussian noise `σC`, track `(ε,δ)` | Requires audited accountant; ε only meaningful with threat model. Part VI §7.6 |
 | Statistical uncertainty | Approx. 95% CI for proportion `p`: `±1.96√(p(1−p)/n)` | Use for win rates/accuracy; small slices need more samples or wider intervals. Part V §7 |
-| Verification deadlines? | No universal latency/token thresholds | Define SLOs per product; measure p50/p95/p99 and goodput; set timeouts/budgets accordingly. Part VI §6 |
 
 ### 10.3 Automated documentation tests (item 58)
 
