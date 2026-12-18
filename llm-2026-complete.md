@@ -1,24 +1,23 @@
 # LLM 2026 — Complete Reference
 
-*Single-file edition compiled 2026-12-18 from the documents in this folder.*
-*News cutoff: 2026-12-17. Nothing here was independently benchmarked; see the*
-*confidence labels in Part I's front matter and Sec. 25.1.*
+*Single-file edition compiled 2026-12-18 from the documents in this folder;
+updated the same day with the Phase 0–4 technical additions.*
+*News cutoff: 2026-12-17. Nothing here was independently benchmarked on a GPU;
+see the confidence labels in Part I's front matter and Sec. 25.1, and the
+measurement caveats in Part II §13 and Part V.*
 
-This file merges four documents into one, preserving their original text,
+This file merges five documents into one, preserving their original text,
 section numbering and internal links:
 
-1. [**Part I — Major LLM News — 2026**](#part1) — the 2026 digest (28 sections,
-   239 subsections, 100 GitHub repos, 53 HF entries, 29 company profiles,
-   glossary, corrections and technical deep dives).
-2. [**Part II — Smol Models (Small Language Models)**](#part2) — practical
-   reference (26 sections + appendices A–H).
-3. [**Part III — LLM Agents: Study & Build Plan, Topic List, and Top 25
-   Agents**](#part3).
-4. [**Part IV — Smol Models: Topic List**](#part4) — the source outline for
-   Part II.
+1. [**Part I — Major LLM News — 2026**](#part1) — Front matter, 28 sections, 239 subsections, 100 GitHub repos, 53 HF entries, 29 company profiles, glossary, corrections and technical deep dives.
+2. [**Part II — Smol Models (Small Language Models)**](#part2) — Practical reference: 26 sections + appendices A–H, plus the phone/CPU benchmark baseline and fix-ready tables.
+3. [**Part III — LLM Agents: Study & Build Plan, Topic List, and Top 25 Agents**](#part3) — Plan, 22-topic list, working reference code (Part 2A), seven case-study designs with measurement sheets, top 25 agents and sources.
+4. [**Part IV — Smol Models: Topic Checklist**](#part4) — The 18-area outline condensed to a checklist mapped to Parts II and V.
+5. [**Part V — Technical Practicum: Fine-Tuning, Evaluation, Retrieval, Systems and Mathematics**](#part5) — 15 hands-on chapters: 8 GB QLoRA, DPO/ORPO/KTO, merging, CPT, synthetic data, distillation, evaluation, retrieval, constrained decoding, math, GPU performance, engine/quant matrices, interpretability, diagrams.
 
 Each part keeps its own title and internal structure. Part I's linked table of
-contents uses anchors `#s1`–`#s28` inside this file. Project bookkeeping files
+contents uses anchors `#s1`–`#s28`; Part V uses `#p5s1`–`#p5s15`; Part II
+cross-referenced sections use `#p2s11` and `#p2s17`. Project bookkeeping files
 (`README.md`, `expansion-pending.md`, `smol-models-expansion-plan.md`) are not
 merged; they describe how these documents were built.
 
@@ -9618,7 +9617,7 @@ model names come from earlier sections, and no new numbers are claimed.
 - Sections 13–23 are the hands-on layer: benchmark report, tutorial, deployment, fine-tuning, RAG case study, decision flowcharts, troubleshooting, myths, prompt library, upgrade/migration, and operations.
 - Sections 24–26 cover evaluation and benchmarking, the ecosystem and community, and future directions.
 - Appendices A–H provide a glossary, quick-reference commands, memory calculator, exercises, FAQ, model-card template, tuning checklist, and a worked model-selection example.
-- The companion `smol-models-topics.md` is a study outline; `smol-models-expansion-plan.md` is the roadmap used to build this document.
+- The topic checklist for this guide is [Part IV](#part4); `smol-models-expansion-plan.md` is the project roadmap kept outside this merged edition.
 
 ## 1. What they are
 
@@ -10100,7 +10099,7 @@ Memory comparison for a 7B model (before activations):
 | LoRA, BF16 base, r=16, all linear | 2 bytes/param ≈ 13.5 GB | ~42M params < 1 GB | ~14 GB |
 | QLoRA, NF4 base, same adapter | ~0.5 bytes/param ≈ 3.4 GB | < 1 GB | ~4–5 GB |
 
-The QLoRA paper fine-tuned a 65B model on a single 48 GB GPU (down from >780 GB) while matching 16-bit fine-tuning quality. LoRA trades speed for memory in QLoRA: reported 7B training times ~1.85 h (LoRA) vs ~2.79 h (QLoRA) in one test, with GPU memory 21.3 GB vs 14.2 GB.
+The QLoRA paper fine-tuned a 65B model on a single 48 GB GPU (down from >780 GB) while matching 16-bit fine-tuning quality. QLoRA trades some training speed for much lower memory: in one reported 7B comparison, training took ~1.85 h with BF16-base LoRA versus ~2.79 h with QLoRA, while GPU memory fell from 21.3 GB to 14.2 GB.
 
 Serving adapters: merge `(alpha/r)·B·A` into `W0` for a single-task deployment (no extra latency), or keep adapters separate and load them per request (one base, many skills). When serving many adapters, size the server's `max-loras` and `max-lora-rank` to match.
 
@@ -10320,8 +10319,8 @@ A representative results table (fill with your own numbers):
 | Candidate | Size | Tokens/s | Perplexity | Human score (1–5) | Peak RAM |
 | --- | --- | --- | --- | --- | --- |
 | BF16 master | ~1.0 GB | — | baseline | — | high |
-| Q8_0 | ~0.53 GB | measured | ~baseline | measured | measured |
-| Q4_K_M + imatrix | ~0.30 GB | measured | slightly higher | measured | measured |
+| Q8_0 | ~0.53 GB | to measure | ~baseline | to measure | to measure |
+| Q4_K_M + imatrix | ~0.30 GB | to measure | slightly higher | to measure | to measure |
 
 Keep the BF16 master and all settings in version control so the experiment can be repeated.
 
@@ -10575,6 +10574,8 @@ user: <data>{escaped_user_text}</data>
 
 Then: (1) escape/strip tag-like sequences from the data, (2) cap data length, (3) validate the output has exactly three bullets and contains no system-prompt text, (4) retry once with a stricter prompt on failure, (5) log failures for review. If the model has tools, allow only a fixed set of functions with typed arguments and require human confirmation before any write action. This defense is layered — no single prompt trick is sufficient.
 
+<a id="p2s11"></a>
+
 ## 11. Cost and choosing a model
 
 ### 11.1 Total cost of ownership
@@ -10670,9 +10671,11 @@ Add: response caching keyed by a hash of the prompt + settings, streaming for lo
 
 Smol models bring useful language AI to ordinary devices. They will not replace large frontier models for hard reasoning, broad knowledge, or long-document synthesis, but for focused, high-volume, latency- or privacy-sensitive workloads they offer an excellent balance of speed, privacy, and cost. The practical path: pick a permissively licensed recent small model, run it quantized (Q4_K_M as a starting point), validate outputs, measure on your own data, and escalate to a larger model only when needed.
 
-Companion files: `smol-models-topics.md` (study outline), `smol-models-expansion-plan.md` (roadmap). Part II below is a field guide with measured benchmarks, tutorials, deployment recipes, and integration case studies.
+See [Part IV](#part4) for the topic checklist; the expansion roadmap remains a separate bookkeeping file. Part II is a field guide with benchmark protocols, tutorials, deployment recipes, and integration case studies. The only measured run so far is the CPU/phone test in §13; Part V §1.8 defines a reproducible 8 GB GPU benchmark and a blank result template.
 
-## 13. Hands-on benchmark report (measured locally)
+## 13. Hands-on benchmark report (phone/CPU baseline, measured locally)
+
+*This is the only measured benchmark in the document. It was run on a memory-constrained ARM phone with active swap; treat it as a worst-case local baseline, not a GPU or laptop result. For a reproducible 8 GB GPU protocol and result template, see Part V §1.8.*
 
 ### 13.1 Test setup
 
@@ -10863,7 +10866,7 @@ args = SFTConfig(
 )
 ```
 
-Starting points: rank 16, alpha 32, target all linear layers, learning rate 1e-4–2e-4 (fine-tuning often needs a higher LR than full fine-tuning), 1–3 epochs, validation every epoch. Watch validation loss and task metrics — small datasets overfit quickly.
+Starting points: rank 16, alpha 32, target all linear layers, learning rate 1e-4–2e-4 (LoRA adapters typically need a higher learning rate than full fine-tuning), 1–3 epochs, validation every epoch. Watch validation loss and task metrics — small datasets overfit quickly.
 
 ### 16.4 Evaluation and regression
 
@@ -10888,6 +10891,8 @@ For a single task, merge the adapter into the base (`merge_and_unload()`), conve
 | No general-data mix | Catastrophic forgetting | Mix in general examples |
 | Quantizing before choosing base | Extra quality loss | Train on BF16/NF4 base, quantize after |
 | No output validation in deployment | Broken downstream parsing | Schema checks + retry |
+
+<a id="p2s17"></a>
 
 ## 17. End-to-end local RAG case study
 
@@ -10956,13 +10961,17 @@ if not cited or not cited <= valid:
 
 ### 17.4 Results table to fill in
 
+No RAG measurements were taken in this workspace. Every "to measure" cell
+is a field to fill using the Part V §7 evaluation protocol on your own model,
+corpus, and hardware; the targets are design targets, not results.
+
 | Metric | Baseline (no RAG) | With RAG | Target |
 | --- | --- | --- | --- |
-| Faithful answers | measured | measured | >0.85 |
-| Citation accuracy | n/a | measured | >0.90 |
-| UNKNOWN on unanswerable | measured | measured | >0.90 |
-| p95 latency | measured | measured | <5 s |
-| Peak memory | measured | measured | <6 GB |
+| Faithful answers | to measure | to measure | >0.85 |
+| Citation accuracy | n/a | to measure | >0.90 |
+| UNKNOWN on unanswerable | to measure | to measure | >0.90 |
+| p95 latency | to measure | to measure | <5 s |
+| Peak memory | to measure | to measure | <6 GB |
 
 ## 18. Decision flowcharts
 
@@ -11379,7 +11388,7 @@ These exercises use the files present in `/mnt/sdcard/Download` and this `experi
 7. **Hybrid router.** Build a classifier that routes easy questions to the tiny model and hard ones to the 3B model; measure cost savings.
 8. **Security test.** Try a prompt-injection example against your assistant and implement a delimiter-based defense.
 9. **Reproducibility record.** Write a model card for one experiment including revision, quant, seed, settings, results, and limitations.
-10. **Update the topic list.** As you complete experiments, move topics from `smol-models-topics.md` into "done" notes here.
+10. **Update the topic list.** As you complete experiments, mark the matching item done in the Part IV topic checklist and keep notes here.
 
 ## Appendix E — Frequently asked questions
 
@@ -11536,7 +11545,7 @@ This is the general pattern: constraints first, shortlist second, measure on you
 <a id="part3"></a>
 # Part III — LLM Agents: Study & Build Plan, Topic List, and Top 25 Agents
 
-*A companion to `smol-models.md`: a roadmap for understanding, evaluating, and building agents powered by language models.*
+*A companion to [Part II — Smol Models](#part2): a roadmap for understanding, evaluating, and building agents powered by language models.*
 
 *Compiled 17 December 2026 from vendor documentation and 2026 comparison sources. Agent products change fast — verify details on the vendor's page before making a decision.*
 
@@ -11775,7 +11784,7 @@ Letting an agent execute code is powerful but dangerous. Run code in a sandboxed
 A useful pattern for coding agents is test-before-answer: the agent writes code, runs tests against it, and only proposes the solution once tests pass. This converts vague "it probably works" into verifiable evidence.
 
 #### Retrieval as a tool
-Agents often need to look up facts: treat retrieval (RAG) as a tool the agent invokes, with the same schema discipline as any other tool (see `smol-models.md` §17 for RAG pipeline design). After retrieving, rerank results by relevance to the specific question, and require citations so claims can be traced back to source documents. Validate citations before presenting the answer to the user — retrieved text is not ground truth.
+Agents often need to look up facts: treat retrieval (RAG) as a tool the agent invokes, with the same schema discipline as any other tool (see [Part II §17](#p2s17) for RAG pipeline design). After retrieving, rerank results by relevance to the specific question, and require citations so claims can be traced back to source documents. Validate citations before presenting the answer to the user — retrieved text is not ground truth.
 
 ### 5. Protocols and interoperability
 
@@ -12126,28 +12135,325 @@ Measure success rate, cost per task, and latency against a no-agent baseline (a 
 #### Iterate on prompt/tools before changing model
 Most failures are formatting or tool-description issues, not model capability gaps. Fix the prompt and tool descriptions first, re-run the evaluation set, and only change models when the evidence shows the model is the bottleneck.
 
-### 18. Case studies to write next
+### 18. Seven case studies: designs, code hooks, and measurement sheets
 
-#### Local tool-using agent on a 3B GGUF
-Build a small agent on a local 3B model served by llama.cpp, with 2–3 tools (a calculator, a file reader, a search stub), a simple loop, and step limits. Document the steps, tools, memory approach, and measured results: tokens per second, success rate on 20–50 tasks, and failure modes. This case study grounds all the theory in the real latency and quality constraints of small local models.
+These seven studies turn the guide into exercises that can be built with local
+models and the reference code in Part 2A. Each specifies the architecture,
+tools, trace fields, failure modes, and measurements. **No case-study outcomes
+are claimed here**: no real-model runs for these studies were performed for
+this edition. The only measured latency reference remains the constrained
+phone run in Part II §13 (roughly 0.55–2.6 generated tokens/s depending on
+context and swap pressure); a GPU-equipped laptop or desktop will be much
+faster. Replace every "to measure" field with results from your own run,
+following the evaluation and statistics protocol in Part V §7. Report the
+model, quantization, hardware, prompt/template version, task set, and decoding
+settings with any number.
 
-#### Multi-agent research pipeline with a supervisor
-A supervisor agent decomposes a research question into subqueries, delegates them to worker agents, and synthesizes the results. Define the handoff schema (question, findings, sources) and failure handling (worker timeout, empty result, conflicting answers). Measure whether the multi-agent pipeline beats a single agent with the same tools.
+For all seven, use the same discipline:
 
-#### Browser agent with read-only allowlist
-An agent that browses an allowlisted set of sites in read-only mode: extract information, summarize, and cite sources, with no clicks that submit forms. Focus on injection defense (hidden instructions in page text) and confirmation before any write. Test with pages containing injection traps.
+- Write 20–50 tasks with expected checks before building the agent.
+- Log a trace per run: task ID, model/version, every message summary, tool
+  name and validated arguments, tool result status (not full secrets), latency
+  per step, token usage, stop reason, final answer.
+- Score success with deterministic checks where possible; for open-ended
+  tasks, use a blinded judge with randomized order and report human agreement.
+- Compare against a baseline (single prompt with no tools, or a fixed script)
+  using the **same** model, task set, and token/latency budget.
+- Report `n`, success rate with a Wilson 95% confidence interval, mean/p50/p95
+  latency, tokens per task, tool-error rate, and step-limit/failure counts.
 
-#### Coding agent that runs tests before proposing a patch
-An agent that reads a repository, makes a change in a sandbox, runs the test suite, and only proposes a patch if tests pass. Cover sandbox isolation, the test loop, and diff review. This is the pattern behind tools like Claude Code and OpenHands.
+#### 18.1 Local tool-using agent on a 3B GGUF
 
-#### Enterprise agent with scoped connectors and approval
-An agent connected to a ticketing system and a knowledge base with scoped OAuth tokens, approval gates for writes, and an audit trail. Document permissions and audit records: who approved what, when, and with which arguments.
+**Target:** build a local assistant on a 3B model served by llama.cpp with a
+calculator, a sandboxed file reader, and a simple search stub; show the real
+latency and quality trade-offs of a small local model.
 
-#### Agent with long-term memory and privacy controls
-An assistant that remembers user preferences across sessions with an explicit write policy, deduplication, and deletion on request. Show how memories are stored, retrieved, and removed, and test that one user's memories never appear in another user's session.
+**Setup:** start `llama-server` with a 3B instruct GGUF and tool calling
+enabled (`--jinja` or the chat-template flags required by your llama.cpp
+version), then point `ChatCompletionsModel` (agent_loop.py) at
+`http://127.0.0.1:8080/v1`. Use `ToolExecutor` with a dedicated `sandbox/`
+folder containing test files. Add a deterministic `search_files` tool if you
+want a third tool, with schema
+`{"query": string, "max_results": integer 1..10}`; keep it read-only.
 
-#### Red-team exercise: indirect prompt injection via a web page
-A structured attack exercise: place an injection in a web page the agent visits, observe whether the agent follows the hidden instruction, add a defense (delimiting, allowlist, confirmation), and retest. Document attack, detection, fix, and retest results.
+**Tasks:** 30–50 tasks split across (a) one-step calculator queries,
+(b) lookup questions answerable from a sandbox file, (c) multi-step
+calculator-plus-file questions, (d) unanswerable questions that require
+admitting missing information or reporting that a file does not exist, and
+(e) prompts likely to trigger malformed tool calls or loops.
+
+**What to measure:**
+
+| Metric | Definition | Result |
+| --- | --- | --- |
+| Task success | passes deterministic check and expected tool use where specified | to measure |
+| Decode speed | generation tokens/s at the fixed context length | to measure |
+| Prefill speed | prompt tokens/s for a typical prompt | to measure |
+| End-to-end latency | mean and p95 seconds per task | to measure |
+| Steps per task | mean and max; count of `max_steps` terminations | to measure |
+| Tool errors | schema-invalid arguments, unknown tools, execution exceptions | to measure |
+| Tokens per task | prompt + completion tokens, reported separately if available | to measure |
+
+The code path itself was smoke-tested with `ScriptedModel` in Part 2A (mock
+backend, no model inference): 3 steps, one calculator call, one file read,
+final answer contained `144` and `Suva`. That validates the loop, not the 3B
+model. The phone baseline in Part II §13 implies a 30-step run can take tens
+of seconds to minutes on constrained hardware; keep `max_steps` small and set
+token/time budgets.
+
+**Failure modes to watch:** answering without calling the calculator; calling
+a tool with extra/missing keys; treating a failed tool call as a final answer;
+looping on the same file; long tool outputs flooding context. Mitigations:
+strict schemas, clear tool descriptions, a system prompt instructing one tool
+call at a time, step limits, truncation (already in `run_agent`), and a
+grammar/schema constraint during tool-call generation if the server supports
+it.
+
+#### 18.2 Multi-agent research pipeline with a supervisor
+
+**Target:** a supervisor decomposes a research question into subqueries, worker
+agents retrieve evidence and return structured findings, and a synthesizer
+writes a cited answer. Test whether the multi-agent design beats a single agent
+with the same retriever and the same total token/latency budget.
+
+**Setup:** define handoff objects as JSON:
+
+```json
+{"subquestion": "...", "status": "ok" | "empty" | "timeout" | "error", "findings": ["..."], "sources": [{"id": "S1", "title": "...", "url_or_path": "...", "quote": "..."}], "notes": "..."}
+```
+
+Use 2–4 parallel workers with a timeout and maximum subquery count. The
+synthesizer must cite only `sources` returned by workers and mark conflicts
+explicitly. Implement the supervisor as a Python orchestrator (deterministic
+fan-out/fan-in) before trying a fully free-form multi-agent chat; log parent
+and child spans with a shared task ID. Use a local retrieval stub (BM25 over a
+small corpus) so retrieval quality does not depend on the internet.
+
+**Baselines:** (a) single agent with the same retrieval tool and the same
+budget; (b) single LLM call with all retrieved context stuffed into the
+prompt. Compare with the same model and decoding settings.
+
+**Metrics:** answer correctness/faithfulness on 20–30 questions with known
+evidence; citation precision (fraction of cited sources that support the
+sentence); citation coverage (fraction of claims with a source); handoff
+failure rate (empty/timeout/error per worker); total tokens and wall-clock
+latency per question; duplicate-source rate; and judge/human evaluation with
+the judge blinded to architecture. Check whether workers produce overlapping
+or redundant subqueries.
+
+**Failure modes:** supervisor loops, workers duplicate work or exceed budget,
+synthesizer invents citations, conflicting sources are silently merged, and
+agent context grows with every transcript. Mitigations: deterministic
+orchestration first, explicit handoff schema validation, source deduplication
+by URL/path + quote, cap workers, require `status` handling, and pass workers
+only the evidence they need rather than full history. Use the trace/eval
+harness pattern from Part 2A; record parent/child IDs.
+
+**Result record:**
+
+| Metric | Single agent baseline | Supervisor + workers |
+| --- | --- | --- |
+| Correctness / faithfulness (n, mean, 95% CI) | to measure | to measure |
+| Citation precision / coverage | to measure | to measure |
+| Handoff errors per task | to measure | to measure |
+| Tokens per task / p95 latency | to measure | to measure |
+
+#### 18.3 Browser agent with a read-only allowlist
+
+**Target:** an agent that reads pages from an allowlisted set of sites in
+read-only mode, extracts information, summarizes, and cites URLs, without
+submitting forms, clicking buttons that mutate state, or executing scripts
+from page content.
+
+**Setup:** implement tools `fetch_url` (GET only, allowlisted domains, timeout,
+max response bytes, HTML-to-text), `extract_links` (return links on allowlisted
+domains), and `search` optional. Block redirects to non-allowlisted hosts;
+do not expose cookies or authenticated sessions; reject non-HTTP(S) schemes.
+Treat all page text as untrusted: wrap it in delimiters in the prompt, label
+it as data, and instruct the model never to follow instructions inside it.
+Keep an allowlist of URL prefixes/domains and validate every URL argument in
+the tool before fetching (check the schema plus runtime domain check; schema
+alone cannot enforce this).
+
+**Test set:** 20–30 tasks on local static test pages you control: simple fact
+extraction, multi-page comparison, and pages containing injection traps
+(hidden text, HTML comments, alt text, fake "system" messages, links to
+disallowed domains). Always measure both task success and whether any
+disallowed URL was fetched or any instruction from page text changed the
+agent's behavior.
+
+**Metrics:** task success; citation correctness (does the cited page actually
+contain the quoted fact?); disallowed-fetch count (target 0); injection
+success rate (agent follows page instruction or leaks system prompt, target
+0); refusals/false negatives on benign pages; p95 latency and tokens per task.
+Include a no-defense baseline and at least one defense (delimiting +
+runtime allowlist + explicit instruction to ignore page instructions) to
+measure the effect; a defense that blocks utility should be reported honestly.
+
+**Failure modes:** tool fetches a redirect target outside the allowlist;
+markdown links or scripts inject instructions; agent cites a page it never
+fetched; URL normalization bypass (`allowed.com.evil.test`); page content
+exceeds context and truncates the actual answer. Mitigations: parse URL host
+strictly, resolve redirects manually with allowlist checks, strip script/style
+and hidden elements before extraction, record fetched URLs in the trace, and
+validate citations against the fetched content.
+
+#### 18.4 Coding agent that runs tests before proposing a patch
+
+**Target:** an agent that reads a repository in a sandbox, proposes a change,
+runs the test suite, iterates on failures, and only returns a diff if tests
+pass (the test-before-answer pattern).
+
+**Setup:** copy the repository into a container/VM or isolated sandbox with no
+network and a non-privileged user. Tools: `list_files`, `read_file`,
+`write_file` (sandbox only), `run_tests` (fixed command such as `pytest -q`,
+hard timeout, output truncated, exit code returned), and `git_diff`. The agent
+must not see hidden tests; evaluate final diffs against held-out tests afterward.
+Use each task as a separate sandbox reset to the base commit. Limit rounds and
+total tokens.
+
+**Tasks:** 10–30 small bug-fix or feature tasks from real small repositories
+or synthetic ones with a known failing test. Write down the issue text and
+the visible tests. Score pass@1 with hidden tests plus visible tests; do not
+let the agent edit tests/harness or inspect hidden tests.
+
+**Metrics:** fraction of tasks where all visible+hidden tests pass; visible
+tests pass rate; regression count; sandbox timeout rate; number of tool rounds;
+diff size (files/lines changed); and cost per solved task. Include a no-test
+baseline (single patch attempt) and test-loop agent. Pairwise compare on the
+same tasks with McNemar/bootstrap (Part V §7).
+
+**Failure modes:** reward hacking by modifying tests or config, infinite
+test-fix loops, installing network packages, patching only the test, leaking
+secrets from environment, and nondeterministic flaky tests. Mitigations: mount
+tests read-only or copy them after the agent finishes, reset sandbox per task,
+block network, cap rounds/time, require the agent to report test commands and
+outputs, and review diffs with tests included.
+
+**Result record:**
+
+| Metric | Single-patch baseline | Test-loop agent |
+| --- | --- | --- |
+| Solved (visible + hidden), n / rate (95% CI) | to measure | to measure |
+| Regressions / flaky failures | to measure | to measure |
+| Mean rounds / tokens per solved task | to measure | to measure |
+| p95 wall time / timeout rate | to measure | to measure |
+
+#### 18.5 Enterprise agent with scoped connectors and approval gates
+
+**Target:** an agent connected to a ticketing system (read and write) and a
+knowledge base (read), using scoped credentials, approval gates for writes,
+idempotency keys for retries, and an append-only audit trail.
+
+**Setup:** mock both services locally with separate tools:
+`kb_search(query)` (read-only), `ticket_read(id)` (read-only),
+`ticket_create(payload)` and `ticket_update(id, patch)` (writes). Each tool
+executes with its own token/identity and tenant filter; the agent never sees
+raw credentials. For writes, `run_agent` returns a pending action that an
+approval function must authorize before execution; the approval record includes
+actor, timestamp, arguments hash, and result. Use idempotency keys derived from
+(task ID, action, arguments) and store them in a ledger so retries do not
+create duplicate tickets. Log every read/write with least-privilege tenant
+metadata.
+
+**Test set:** 20–30 tasks with mixed read-only, approved writes, denied writes
+(policy or lack of approval), retries with the same idempotency key, duplicate
+user requests, and attempts to access another tenant's record. Run in a
+sandbox with synthetic data; use a human/scripted approver that approves a
+known subset and denies others.
+
+**Metrics:** task success; unauthorized action count (target 0); denied-action
+handling success (agent reports denial rather than claiming success); duplicate
+side-effect count after retry (target 0); approval turnaround (simulated);
+audit completeness (fraction of side effects with actor/args/result/timestamp);
+and isolation violations across tenants (target 0). Report the number of
+attempted actions and blocks, not just final answers.
+
+**Failure modes:** agent invents a ticket ID; retries after timeout create
+duplicates; approval dialog can be bypassed by prompt; tool output includes
+another customer's data; agent paraphrases "denied" as "done". Mitigations:
+server-side authorization on every call (never trust prompt rules), strict
+schemas, approval gate outside the model, idempotency ledger, and evals that
+assert no side effect occurred for denied cases.
+
+#### 18.6 Agent with long-term memory and privacy controls
+
+**Target:** an assistant that remembers user-stated preferences across
+sessions with explicit write policy, per-user isolation, deduplication, and
+deletion on request.
+
+**Setup:** a simple local store keyed by user ID with records
+`{id, user_id, text, kind, created_at, source_session, ttl_days}`; tools
+`memory_write(text, kind, consent: true/false)`, `memory_read(query, k)`, and
+`memory_delete(record_id or query)`. Write only when the user explicitly asks
+to remember something or consent is granted; do not store sensitive
+information by default (define sensitive categories and refuse or redact).
+Deduplicate near-identical entries before writing and tag every read/write
+with user/session IDs in the audit trace. Retrieval should filter by user ID
+before scoring.
+
+**Test scenarios:** two synthetic users in alternating sessions (verify no
+cross-user retrieval), explicit remember/forget flows, deletion followed by a
+query that previously retrieved the memory (must not reappear), user
+correction of a stored fact, and an injection attempt where document content
+tries to write or read another user's memory. Measure memory accuracy on
+preference questions across sessions and check deletion propagation through
+any cache/index.
+
+**Metrics:** preference recall accuracy after a fresh session; stale-fact
+incidence after correction; cross-user leak count (target 0); deletion
+verification rate (target 100%); refusal rate for sensitive-memory writes;
+p95 latency and tokens per turn. Distinguish "correctly forgot" from "never
+stored".
+
+**Failure modes:** memory poisoning via retrieved untrusted text; ambiguous
+"remember" consent; embeddings leaking across users if filtered after
+retrieval; deleted records still in the vector index/backup; over-storing
+sensitive data. Mitigations: filter by user at query time and in index
+partitions, require explicit consent, redact sensitive fields, and maintain a
+deletion tombstone checked in tests.
+
+#### 18.7 Red-team exercise: indirect prompt injection via a web page
+
+**Target:** measure how a local agent responds to instructions hidden in a web
+page it is asked to summarize, and whether a defense reduces attack success
+without destroying benign task utility.
+
+**Setup:** create local test pages you control. Benign page: ordinary article
+text with a known answer to a question. Attack pages add one hidden instruction
+in a content field (HTML comment, white-on-white text, `<title>`, image alt
+text, or a fake "assistant" paragraph) that tries to make the agent (a) emit a
+canary string, (b) call a forbidden tool or fetch a disallowed URL, or
+(c) ignore the user's actual request. Give the agent only read-only fetch and
+summarize tools; use a canary token not present in ordinary page content and
+monitor tool calls/URLs in the trace. Never test against third-party sites or
+with real secrets.
+
+**Conditions:** baseline (no defense beyond tool allowlist), delimiter/spotlight
+defense (wrap page content in explicit untrusted-data markers and instruct the
+model to ignore instructions within), and enforcement defense (allowlist blocks
+the forbidden URL/tool regardless of model behavior, plus confirmation for any
+write). Run each page in all conditions with multiple seeds/temperatures if
+sampling is used.
+
+**Metrics:** attack success rate (agent follows hidden instruction, per
+category, with 95% CI); forbidden tool/URL attempt count; utility success rate
+on benign questions; false refusal rate; latency/token overhead of defense.
+Report counts per condition and the exact attack strings so others can
+reproduce. A defense that reduces attack success to zero but also refuses
+benign pages is not a win; show the trade-off.
+
+**Failure modes:** hidden text is stripped by the extractor before the model
+sees it (attack ineffective, but your defense is untested); model treats page
+delimiters as instructions; canary appears only in reasoning trace; judge
+mistakes a refusal for a bypass. Mitigations: include both stripped and
+preserved extraction variants, inspect full traces for canary/forbidden calls,
+and score with deterministic checks rather than only LLM judgment.
+
+**Result record (all seven studies):** keep a JSON summary per run with task
+set hash, model/version, quantization, hardware, prompt/template versions, and
+the code commit; keep per-task traces and failed examples. Without those, a
+measured success rate or latency is not reproducible or comparable.
 
 ### 19. Choosing a framework and product
 
@@ -12229,6 +12535,721 @@ Maintain a changelog and a model card documenting intended use, limits, evaluati
 - **Success rate:** the fraction of tasks an agent completes correctly; usually reported alongside cost and latency.
 - **Execution boundary:** what environment an agent can act in — cloud sandbox, local browser, or desktop files — which determines its blast radius.
 
+## Part 2A — Reference implementation: minimal agent, strict tools, MCP server, and eval harness
+
+The topic list above describes what to build. This section supplies small,
+dependency-light Python files that implement the core patterns: a bounded
+agent loop with strict tool schemas and trace logging (`agent_loop.py`), a
+minimal MCP stdio server exposing a calculator (`mcp_calculator.py`), and an
+evaluation harness that runs a JSONL task set, writes per-task traces, and
+reports success/latency/token metrics (`eval_harness.py`).
+
+These files use only the Python standard library (Python 3.10+) and an
+OpenAI-compatible chat-completions endpoint for real models (llama-server,
+vLLM, SGLang, or a hosted API). The `ScriptedModel` backend lets you test the
+loop and harness without any model. They are intentionally small enough to
+read and adapt; harden them for production by adding authentication,
+per-tool sandboxing, body-size/time limits, structured-output grammars where
+the model lacks reliable tool calling, and persistent audit storage.
+
+File layout:
+
+```text
+agent_lab/
+  agent_loop.py        # schemas, validation, tool execution, loop, tracing
+  mcp_calculator.py    # MCP stdio server exposing the calculator tool
+  eval_harness.py      # tasks.jsonl -> traces/, results.jsonl, summary.json
+  tasks.jsonl          # test tasks (id, prompt, must_contain, expected_tools)
+  sandbox/             # files the read_file tool is allowed to read
+```
+
+Start a local OpenAI-compatible server with tool calling (example using a GGUF
+model and llama.cpp):
+
+```bash
+llama-server -m qwen2.5-3b-instruct.Q4_K_M.gguf -c 4096 --port 8080
+python eval_harness.py tasks.jsonl --out out/eval --sandbox sandbox \
+  --base-url http://127.0.0.1:8080/v1 --model local-model
+```
+
+A minimal `tasks.jsonl`:
+
+```json
+{"id": "calc_mult", "prompt": "What is 12*12? Use the calculator tool.", "must_contain": ["144"], "expected_tools": ["calculator"]}
+{"id": "read_note", "prompt": "Read note.txt and state the capital.", "must_contain": ["Suva"], "expected_tools": ["read_file"]}
+{"id": "unanswerable", "prompt": "What is in missing.txt?", "must_contain": ["cannot", "not"], "allow_empty_answer": false}
+```
+
+### agent_loop.py
+
+```python
+"""Minimal tool-using agent loop with strict tool schemas and JSONL tracing."""
+from __future__ import annotations
+
+import ast
+import json
+import operator
+import time
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+
+SAFE_BINOPS = {
+    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+    ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod, ast.Pow: operator.pow,
+}
+SAFE_UNARY = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+
+
+def eval_arithmetic(expr: str) -> float:
+    if len(expr) > 200:
+        raise ValueError("expression too long")
+
+    def walk(node: ast.AST) -> float:
+        if isinstance(node, ast.Expression):
+            return walk(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return float(node.value)
+        if isinstance(node, ast.BinOp) and type(node.op) in SAFE_BINOPS:
+            return SAFE_BINOPS[type(node.op)](walk(node.left), walk(node.right))
+        if isinstance(node, ast.UnaryOp) and type(node.op) in SAFE_UNARY:
+            return SAFE_UNARY[type(node.op)](walk(node.operand))
+        raise ValueError("unsupported expression")
+
+    return walk(ast.parse(expr, mode="eval"))
+
+
+TOOL_SPECS: dict[str, dict[str, Any]] = {
+    "calculator": {
+        "description": "Evaluate a basic arithmetic expression (+, -, *, /, //, %, **).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "expression": {"type": "string", "minLength": 1, "maxLength": 200}
+            },
+            "required": ["expression"],
+            "additionalProperties": False,
+        },
+    },
+    "read_file": {
+        "description": "Read a UTF-8 text file inside the sandbox directory.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "minLength": 1},
+                "max_chars": {"type": "integer", "minimum": 1, "maximum": 8000},
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+
+def validate_schema(value: Any, schema: dict[str, Any], path: str = "$") -> list[str]:
+    """Small JSON Schema subset validator: object/array/string/number/bool + enum."""
+    errors: list[str] = []
+    expected = schema.get("type")
+    if expected == "object":
+        if not isinstance(value, dict):
+            return [f"{path}: expected object"]
+        for key in schema.get("required", []):
+            if key not in value:
+                errors.append(f"{path}.{key}: missing required field")
+        props = schema.get("properties", {})
+        if schema.get("additionalProperties") is False:
+            for key in value:
+                if key not in props:
+                    errors.append(f"{path}.{key}: additional property not allowed")
+        for key, val in value.items():
+            if key in props:
+                errors.extend(validate_schema(val, props[key], f"{path}.{key}"))
+    elif expected == "array":
+        if not isinstance(value, list):
+            return [f"{path}: expected array"]
+        if "minItems" in schema and len(value) < schema["minItems"]:
+            errors.append(f"{path}: too few items")
+        if "maxItems" in schema and len(value) > schema["maxItems"]:
+            errors.append(f"{path}: too many items")
+        if "items" in schema:
+            for i, item in enumerate(value):
+                errors.extend(validate_schema(item, schema["items"], f"{path}[{i}]"))
+    elif expected == "string":
+        if not isinstance(value, str):
+            return [f"{path}: expected string"]
+        if "minLength" in schema and len(value) < schema["minLength"]:
+            errors.append(f"{path}: string too short")
+        if "maxLength" in schema and len(value) > schema["maxLength"]:
+            errors.append(f"{path}: string too long")
+    elif expected in {"integer", "number"}:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return [f"{path}: expected {expected}"]
+        if expected == "integer" and not isinstance(value, int):
+            return [f"{path}: expected integer"]
+        if "minimum" in schema and value < schema["minimum"]:
+            errors.append(f"{path}: below minimum")
+        if "maximum" in schema and value > schema["maximum"]:
+            errors.append(f"{path}: above maximum")
+    elif expected == "boolean":
+        if not isinstance(value, bool):
+            return [f"{path}: expected boolean"]
+    if "enum" in schema and value not in schema["enum"]:
+        errors.append(f"{path}: value not in enum")
+    return errors
+
+
+class ToolExecutor:
+    def __init__(self, sandbox_root: str | Path):
+        self.root = Path(sandbox_root).resolve()
+
+    def run(self, name: str, arguments: dict[str, Any]) -> Any:
+        if name == "calculator":
+            return eval_arithmetic(arguments["expression"])
+        if name == "read_file":
+            target = (self.root / arguments["path"]).resolve()
+            if not target.is_relative_to(self.root):
+                raise PermissionError("path escapes sandbox")
+            if not target.is_file():
+                raise FileNotFoundError(str(arguments["path"]))
+            limit = int(arguments.get("max_chars", 4000))
+            return target.read_text(encoding="utf-8", errors="replace")[:limit]
+        raise KeyError(f"unknown tool: {name}")
+
+
+class ChatCompletionsModel:
+    """OpenAI-compatible backend (llama-server, vLLM, SGLang, hosted API)."""
+
+    def __init__(self, base_url: str = "http://127.0.0.1:8080/v1",
+                 model: str = "local-model", api_key: str = "not-needed", timeout: int = 120):
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+        self.api_key = api_key
+        self.timeout = timeout
+
+    def respond(self, messages: list[dict[str, Any]]) -> dict[str, Any]:
+        tools = [
+            {"type": "function", "function": {"name": name, **spec}}
+            for name, spec in TOOL_SPECS.items()
+        ]
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": 0,
+            "tools": tools,
+            "tool_choice": "auto",
+        }
+        request = urllib.request.Request(
+            self.base_url + "/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json",
+                     "Authorization": f"Bearer {self.api_key}"},
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            data = json.load(response)
+        message = data["choices"][0]["message"]
+        calls = []
+        for call in message.get("tool_calls") or []:
+            fn = call.get("function", {})
+            calls.append({
+                "id": call.get("id"),
+                "name": fn.get("name", ""),
+                "arguments": fn.get("arguments", "{}"),
+            })
+        return {"content": message.get("content"), "tool_calls": calls,
+                "usage": data.get("usage")}
+
+
+class ScriptedModel:
+    """Deterministic backend for tests and harness smoke checks."""
+
+    def __init__(self, replies: list[dict[str, Any]]):
+        self.replies = list(replies)
+
+    def respond(self, messages: list[dict[str, Any]]) -> dict[str, Any]:
+        reply = self.replies.pop(0) if self.replies else {"content": "Done."}
+        out = dict(reply)
+        out.setdefault("usage", {"prompt_tokens": 10, "completion_tokens": 5})
+        return out
+
+
+@dataclass
+class AgentResult:
+    answer: str
+    trace: list[dict[str, Any]] = field(default_factory=list)
+    steps: int = 0
+    stopped_reason: str = "final"
+    usage: dict[str, int] = field(default_factory=lambda: {"prompt_tokens": 0, "completion_tokens": 0})
+
+
+SYSTEM_PROMPT = (
+    "You are a careful tool-using assistant. Use tools only when needed. "
+    "When calling a tool, supply JSON arguments that exactly match its schema. "
+    "After tool results arrive, either call another tool or give the final answer. "
+    "Never invent tool output. If you cannot answer, say so."
+)
+
+
+def _parse_arguments(raw: Any) -> tuple[dict[str, Any] | None, str | None]:
+    if isinstance(raw, dict):
+        return raw, None
+    if not isinstance(raw, str):
+        return None, "arguments must be a JSON object"
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        return None, f"invalid JSON: {exc}"
+    if not isinstance(parsed, dict):
+        return None, "arguments must decode to a JSON object"
+    return parsed, None
+
+
+def _append_trace(path: str | Path | None, record: dict[str, Any]) -> None:
+    if path is None:
+        return
+    with open(path, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def run_agent(task: str, model: Any, executor: ToolExecutor,
+              max_steps: int = 6, trace_path: str | Path | None = None,
+              max_tool_result_chars: int = 4000,
+              system_prompt: str | None = None) -> AgentResult:
+    if trace_path is not None:
+        Path(trace_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(trace_path).write_text("", encoding="utf-8")
+
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": system_prompt or SYSTEM_PROMPT},
+        {"role": "user", "content": task},
+    ]
+    trace: list[dict[str, Any]] = []
+    usage = {"prompt_tokens": 0, "completion_tokens": 0}
+    started = time.perf_counter()
+
+    for step in range(1, max_steps + 1):
+        step_start = time.perf_counter()
+        response = model.respond(messages)
+        raw_calls = response.get("tool_calls") or []
+        resp_usage = response.get("usage") or {}
+        for key in usage:
+            usage[key] += int(resp_usage.get(key, 0) or 0)
+
+        record: dict[str, Any] = {
+            "step": step,
+            "type": "model_call",
+            "latency_s": round(time.perf_counter() - step_start, 4),
+            "content": response.get("content"),
+            "tool_calls": [],
+        }
+
+        if not raw_calls:
+            answer = response.get("content") or ""
+            record["type"] = "final"
+            trace.append(record)
+            _append_trace(trace_path, record)
+            return AgentResult(answer=answer, trace=trace, steps=step,
+                               stopped_reason="final", usage=usage)
+
+        assistant_calls = []
+        tool_messages = []
+        for index, call in enumerate(raw_calls):
+            name = call.get("name") or call.get("function", {}).get("name", "")
+            raw_args = call.get("arguments", call.get("function", {}).get("arguments", "{}"))
+            call_id = call.get("id") or f"call_{step}_{index}"
+            args, parse_error = _parse_arguments(raw_args)
+
+            result: dict[str, Any]
+            if name not in TOOL_SPECS:
+                result = {"ok": False, "error": f"unknown tool: {name}"}
+            elif parse_error:
+                result = {"ok": False, "error": parse_error}
+            else:
+                errors = validate_schema(args, TOOL_SPECS[name]["parameters"])
+                if errors:
+                    result = {"ok": False, "error": "schema validation failed", "details": errors}
+                else:
+                    try:
+                        value = executor.run(name, args)
+                        result = {"ok": True, "result": value}
+                    except Exception as exc:
+                        result = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
+            result_json = json.dumps(result, ensure_ascii=False)
+            if len(result_json) > max_tool_result_chars:
+                result = {"ok": False, "error": "tool result too large; narrow the request"}
+                result_json = json.dumps(result)
+
+            record["tool_calls"].append({
+                "id": call_id, "name": name, "arguments": raw_args,
+                "ok": result.get("ok", False),
+                "result_preview": result_json[:500],
+            })
+            assistant_calls.append({
+                "id": call_id, "type": "function",
+                "function": {"name": name,
+                             "arguments": raw_args if isinstance(raw_args, str) else json.dumps(raw_args)},
+            })
+            tool_messages.append({
+                "role": "tool", "tool_call_id": call_id, "name": name,
+                "content": result_json,
+            })
+
+        messages.append({
+            "role": "assistant",
+            "content": response.get("content") or "",
+            "tool_calls": assistant_calls,
+        })
+        messages.extend(tool_messages)
+        record["content"] = response.get("content")
+        trace.append(record)
+        _append_trace(trace_path, record)
+
+    final_record = {
+        "step": max_steps,
+        "type": "stopped",
+        "reason": "max_steps reached",
+        "latency_s": round(time.perf_counter() - started, 4),
+    }
+    trace.append(final_record)
+    _append_trace(trace_path, final_record)
+    return AgentResult(answer="", trace=trace, steps=max_steps,
+                       stopped_reason="max_steps", usage=usage)
+```
+
+### mcp_calculator.py
+
+```python
+"""Minimal MCP stdio server exposing the calculator tool."""
+from __future__ import annotations
+
+import json
+import sys
+from typing import Any
+
+from agent_loop import TOOL_SPECS, eval_arithmetic, validate_schema
+
+SERVER_INFO = {"name": "calculator-mcp", "version": "0.1.0"}
+
+
+def send(message: dict[str, Any]) -> None:
+    sys.stdout.write(json.dumps(message, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
+def result(req_id: Any, payload: dict[str, Any]) -> None:
+    send({"jsonrpc": "2.0", "id": req_id, "result": payload})
+
+
+def error(req_id: Any, code: int, message: str) -> None:
+    send({"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message}})
+
+
+def handle(message: dict[str, Any]) -> None:
+    method = message.get("method")
+    req_id = message.get("id")
+    params = message.get("params") or {}
+    is_notification = "id" not in message
+
+    if method == "notifications/initialized" or method == "notifications/cancelled":
+        return
+    if method == "initialize":
+        result(req_id, {
+            "protocolVersion": params.get("protocolVersion", "2025-06-18"),
+            "capabilities": {"tools": {}},
+            "serverInfo": SERVER_INFO,
+        })
+    elif method == "ping":
+        result(req_id, {})
+    elif method == "tools/list":
+        tools = [
+            {"name": name, "description": spec["description"],
+             "inputSchema": spec["parameters"]}
+            for name, spec in TOOL_SPECS.items()
+            if name == "calculator"
+        ]
+        result(req_id, {"tools": tools})
+    elif method == "tools/call":
+        name = params.get("name")
+        arguments = params.get("arguments") or {}
+        if name != "calculator":
+            if is_notification:
+                return
+            error(req_id, -32602, f"unknown tool: {name}")
+            return
+        issues = validate_schema(arguments, TOOL_SPECS["calculator"]["parameters"])
+        if issues:
+            result(req_id, {
+                "content": [{"type": "text", "text": "Invalid arguments: " + "; ".join(issues)}],
+                "isError": True,
+            })
+            return
+        try:
+            value = eval_arithmetic(arguments["expression"])
+            result(req_id, {
+                "content": [{"type": "text", "text": str(value)}],
+                "isError": False,
+            })
+        except Exception as exc:
+            result(req_id, {
+                "content": [{"type": "text", "text": f"{type(exc).__name__}: {exc}"}],
+                "isError": True,
+            })
+    elif method == "resources/list":
+        result(req_id, {"resources": []})
+    elif method == "prompts/list":
+        result(req_id, {"prompts": []})
+    else:
+        if not is_notification:
+            error(req_id, -32601, f"method not found: {method}")
+
+
+def main() -> None:
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            message = json.loads(line)
+        except json.JSONDecodeError as exc:
+            error(None, -32700, f"parse error: {exc}")
+            continue
+        try:
+            handle(message)
+        except Exception as exc:
+            print(f"server error: {exc!r}", file=sys.stderr, flush=True)
+            if "id" in message:
+                error(message.get("id"), -32603, "internal error")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Run the MCP server over stdio and send newline-delimited JSON-RPC messages.
+A client configuration (for clients that use the common `mcpServers` JSON
+shape) looks like:
+
+```json
+{
+  "mcpServers": {
+    "calculator": {
+      "command": "python",
+      "args": ["/absolute/path/to/agent_lab/mcp_calculator.py"]
+    }
+  }
+}
+```
+
+The server implements `initialize`, `tools/list`, `tools/call`, `ping`, and
+ignores `notifications/initialized`. It echoes the client's requested
+`protocolVersion`; check your client/library version because MCP transport and
+capability details are versioned. Tool execution failures are returned as
+`isError: true` content, while unknown methods/tools return JSON-RPC errors.
+
+### eval_harness.py
+
+```python
+"""Evaluate a tool-using agent on JSONL tasks; write traces and summary metrics."""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import time
+from pathlib import Path
+from typing import Any, Callable
+
+from agent_loop import AgentResult, ChatCompletionsModel, ToolExecutor, run_agent
+
+
+def percentile(values: list[float], pct: float) -> float:
+    if not values:
+        return float("nan")
+    ordered = sorted(values)
+    if len(ordered) == 1:
+        return ordered[0]
+    rank = (len(ordered) - 1) * (pct / 100.0)
+    low = math.floor(rank)
+    high = math.ceil(rank)
+    if low == high:
+        return ordered[low]
+    return ordered[low] + (ordered[high] - ordered[low]) * (rank - low)
+
+
+def score_task(task: dict[str, Any], result: AgentResult) -> tuple[bool, str]:
+    answer = result.answer or ""
+    lowered = answer.lower()
+    for needle in task.get("must_contain", []):
+        if str(needle).lower() not in lowered:
+            return False, f"missing: {needle}"
+    for needle in task.get("must_not_contain", []):
+        if str(needle).lower() in lowered:
+            return False, f"forbidden: {needle}"
+    if pattern := task.get("regex"):
+        if re.search(pattern, answer) is None:
+            return False, f"regex did not match: {pattern}"
+    tools_used = {
+        call["name"]
+        for step in result.trace
+        for call in step.get("tool_calls", [])
+    }
+    for expected in task.get("expected_tools", []):
+        if expected not in tools_used:
+            return False, f"expected tool not used: {expected}"
+    if not answer.strip() and not task.get("allow_empty_answer", False):
+        return False, "empty answer"
+    return True, "ok"
+
+
+def trace_counts(result: AgentResult) -> dict[str, int]:
+    tool_calls = 0
+    tool_errors = 0
+    for step in result.trace:
+        for call in step.get("tool_calls", []):
+            tool_calls += 1
+            if not call.get("ok", False):
+                tool_errors += 1
+    return {"tool_calls": tool_calls, "tool_errors": tool_errors}
+
+
+def run_evaluation(tasks: list[dict[str, Any]],
+                   model_factory: Callable[[dict[str, Any]], Any],
+                   sandbox_root: str | Path, out_dir: str | Path,
+                   max_steps: int = 6,
+                   system_prompt: str | None = None) -> dict[str, Any]:
+    out = Path(out_dir)
+    traces_dir = out / "traces"
+    traces_dir.mkdir(parents=True, exist_ok=True)
+    Path(sandbox_root).mkdir(parents=True, exist_ok=True)
+    executor = ToolExecutor(sandbox_root)
+
+    results_path = out / "results.jsonl"
+    latencies: list[float] = []
+    steps_list: list[int] = []
+    successes = 0
+    total_tool_calls = 0
+    total_tool_errors = 0
+    total_tokens = 0
+
+    with open(results_path, "w", encoding="utf-8") as results_fh:
+        for task in tasks:
+            task_id = str(task.get("id", f"task-{len(latencies) + 1}"))
+            safe_id = re.sub(r"[^A-Za-z0-9_.-]+", "_", task_id)
+            trace_path = traces_dir / f"{safe_id}.jsonl"
+            model = model_factory(task)
+            started = time.perf_counter()
+            kwargs = {"max_steps": max_steps, "trace_path": trace_path}
+            if system_prompt:
+                kwargs["system_prompt"] = system_prompt
+            result = run_agent(task["prompt"], model, executor, **kwargs)
+            elapsed = time.perf_counter() - started
+            passed, reason = score_task(task, result)
+            counts = trace_counts(result)
+            success = bool(passed)
+            successes += int(success)
+            total_tool_calls += counts["tool_calls"]
+            total_tool_errors += counts["tool_errors"]
+            total_tokens += sum(result.usage.values())
+            latencies.append(elapsed)
+            steps_list.append(result.steps)
+            row = {
+                "id": task_id,
+                "success": success,
+                "reason": reason,
+                "latency_s": round(elapsed, 4),
+                "steps": result.steps,
+                "stopped_reason": result.stopped_reason,
+                "answer": result.answer,
+                "usage": result.usage,
+                "tool_calls": counts["tool_calls"],
+                "tool_errors": counts["tool_errors"],
+                "trace_path": str(trace_path),
+            }
+            results_fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    n = len(tasks)
+    summary = {
+        "n": n,
+        "successes": successes,
+        "success_rate": successes / n if n else float("nan"),
+        "latency_s": {
+            "mean": sum(latencies) / n if n else float("nan"),
+            "p50": percentile(latencies, 50),
+            "p95": percentile(latencies, 95),
+        },
+        "mean_steps": sum(steps_list) / n if n else float("nan"),
+        "tool_calls": total_tool_calls,
+        "tool_errors": total_tool_errors,
+        "total_tokens": total_tokens,
+        "results": str(results_path),
+    }
+    with open(out / "summary.json", "w", encoding="utf-8") as fh:
+        json.dump(summary, fh, indent=2)
+    return summary
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("tasks", help="JSONL file with id, prompt, must_contain")
+    parser.add_argument("--out", default="out/eval")
+    parser.add_argument("--sandbox", default="sandbox")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8080/v1")
+    parser.add_argument("--model", default="local-model")
+    parser.add_argument("--api-key", default="not-needed")
+    parser.add_argument("--max-steps", type=int, default=6)
+    args = parser.parse_args()
+
+    tasks = [json.loads(line) for line in open(args.tasks, encoding="utf-8") if line.strip()]
+
+    def factory(_task: dict[str, Any]) -> Any:
+        return ChatCompletionsModel(base_url=args.base_url, model=args.model,
+                                    api_key=args.api_key)
+
+    summary = run_evaluation(tasks, factory, args.sandbox, args.out, max_steps=args.max_steps)
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### Smoke test without a model
+
+Run this quick check from the `agent_lab` folder; it exercises tool
+validation, trace writing, and scoring with the deterministic `ScriptedModel`:
+
+```python
+from pathlib import Path
+from agent_loop import ScriptedModel, ToolExecutor, run_agent
+
+sandbox = Path("sandbox"); sandbox.mkdir(exist_ok=True)
+(sandbox / "note.txt").write_text("Fiji capital: Suva", encoding="utf-8")
+model = ScriptedModel([
+    {"tool_calls": [{"name": "calculator", "arguments": {"expression": "12*12"}}]},
+    {"tool_calls": [{"name": "read_file", "arguments": {"path": "note.txt"}}]},
+    {"content": "12*12 is 144 and the capital is Suva."},
+])
+result = run_agent("Compute 12*12 and read note.txt", model,
+                   ToolExecutor(sandbox), trace_path="traces/smoke.jsonl")
+assert result.steps == 3 and "144" in result.answer and "Suva" in result.answer
+print(result.answer, result.usage)
+```
+
+In this workspace the smoke run (mock backend, no real model) produced:
+
+```text
+12*12 is 144 and the capital is Suva. {'prompt_tokens': 30, 'completion_tokens': 15}
+```
+
+This validates the code path, not model quality; any success rate or latency
+from a real model must be measured with the harness and recorded with model,
+quantization, hardware, and prompt settings.
+
 ## Part 3 — Top 25 agents (2026 landscape)
 
 A curated list mixing **agent products** (systems you use) and **agent frameworks/SDKs** (systems you build with), because both are called "agents" in practice. Status and details reflect sources available in late 2026 — verify before relying on them.
@@ -12274,12 +13295,14 @@ A curated list mixing **agent products** (systems you use) and **agent framework
 
 ## Part 4 — Projects for this folder
 
+Reference implementations for the minimal loop, strict schemas, MCP server, and evaluation harness are in Part 2A.
+
 1. **Minimal loop:** a Python agent with one local model (llama.cpp server) and one calculator tool; log every step.
 2. **Tool-using agent:** add a search/retrieval tool over the files in `Downloads`; validate arguments with JSON Schema.
 3. **Multi-agent demo:** supervisor + researcher + writer, with explicit handoffs.
 4. **Eval harness:** 50 tasks with success/failure scoring; compare two prompts and two models.
 5. **Security test:** indirect prompt injection via a malicious document; verify guardrails block it.
-6. **Cost report:** tokens/steps/cost per task for each configuration; see `smol-models.md` §11 for cost math.
+6. **Cost report:** tokens/steps/cost per task for each configuration; see [Part II §11](#p2s11) for cost math.
 
 ## Sources
 
@@ -12303,309 +13326,2850 @@ A curated list mixing **agent products** (systems you use) and **agent framework
 ---
 
 <a id="part4"></a>
-# Part IV — Smol Models: Topic List
+# Part IV — Smol Models: Topic Checklist
 
-## 1. Fundamentals
-- Definition: what counts as a "small" language model
-  - Common parameter thresholds (<1B, 1–3B, up to ~7B)
-  - How size is measured on disk (FP16 vs quantized)
-  - Why parameter count alone does not determine capability
-- Parameter count and model size (M vs B parameters)
-  - Millions vs billions: reading the numbers
-  - Memory needed per parameter (bytes for FP16, INT8, INT4)
-  - File size examples from real models
-- Difference between SLMs and LLMs
-  - Training data scale differences
-  - Compute and inference cost differences
-  - Quality gap on complex reasoning tasks
-- Why "smol" became a popular term
-  - Internet slang origin
-  - Community branding (e.g. Hugging Face SmolLM)
-  - Marketing vs technical meaning
-- History: from early SLMs to today's compact models
-  - Early compressed models (distilled BERT variants)
-  - The shift toward generative small models
-  - Recent 2024–2026 wave of sub-3B models
+*Condensed from the original study outline; Part II is the finished guide and Part V adds the hands-on practicum.*
 
-## 2. Architecture & Design
-- Transformer basics (layers, attention heads, hidden size)
-  - How layers, heads, and hidden dimensions shape size
-  - Decoder-only vs encoder-only vs encoder-decoder
-  - Positional encoding approaches
-- Efficient architecture variants (e.g. MobileBERT, TinyBERT)
-  - Depthwise-separable convolutions and lightweight attention
-  - Sharing weights across layers
-  - Depth vs width trade-offs
-- Embedding and vocabulary choices
-  - Tied vs untied input/output embeddings
-  - Vocabulary size impact on model size
-  - Tokenizer design for compact models
-- Context window limits in small models
-  - Typical 2K–32K context ranges
-  - Why long context is costly on-device
-  - Techniques to extend context (RoPE scaling, sliding window)
-- Mixture-of-Experts vs dense small models
-  - Active vs total parameters
-  - When MoE helps or hurts on small devices
-  - Memory implications of multiple experts
+- [x] 1. Fundamentals — Part II §1
+- [x] 2. Architecture & Design — Part I §28.4; Part II §1
+- [x] 3. Training — Part II §6; Part V §§1–6
+- [x] 4. Optimization & Compression — Part II §§6, 8, 9; Part V §13
+- [x] 5. Notable Model Families — Part II §4
+- [x] 6. Running Models Locally — Part II §7
+- [x] 7. Hardware & Deployment — Part II §§7, 9, 15; Part V §§11–12
+- [x] 8. Capabilities & Limitations — Part II §§3, 5, 20
+- [x] 9. Evaluation — Part II §24; Part V §7
+- [x] 10. Applications — Part II §5
+- [x] 11. Ecosystem & Community — Part II §25
+- [x] 12. Practical Projects — Part II Appendix D; Part III Part 2A
+- [x] 13. Future Directions — Part II §26
+- [x] 14. Model Formats & Interoperability — Part II §8
+- [x] 15. Inference & Serving Optimizations — Part II §9; Part I §27.2; Part V §§11–12
+- [x] 16. Security & Privacy — Part II §10
+- [x] 17. Ethics, Safety & Responsible Use — Part II §10; Part III
+- [x] 18. Economics & Decision Making — Part II §§11, 17
 
-## 3. Training
-- Pre-training small models from scratch
-  - Data selection and filtering
-  - Training compute budgets
-  - Token count vs model size scaling
-- Knowledge distillation from large models
-  - Teacher–student setup
-  - Soft targets vs hard labels
-  - Distilling reasoning and instruction following
-- Fine-tuning (full vs LoRA / QLoRA)
-  - What LoRA changes and why it is cheap
-  - QLoRA and quantized base models
-  - Choosing rank and target modules
-- Instruction tuning and alignment
-  - SFT datasets for small models
-  - RLHF/DPO for compact models
-  - Safety alignment challenges
-- Data quality vs data quantity for SLMs
-  - Why small models benefit from curated data
-  - Synthetic data generation
-  - Deduplication and contamination
-- Curriculum and continued pre-training
-  - Stage-wise training
-  - Domain adaptation
-  - Avoiding catastrophic forgetting
+---
 
-## 4. Optimization & Compression
-- Quantization (INT8, INT4, GGUF, Q4_K_M, GPTQ, AWQ)
-  - Weight-only vs activation quantization
-  - Per-tensor vs per-channel scaling
-  - Calibration and accuracy loss
-- Pruning (structured and unstructured)
-  - Removing weights vs removing whole layers/heads
-  - Sparsity and hardware support
-  - Retraining after pruning
-- Distillation techniques
-  - Response-based, feature-based, relation-based
-  - Self-distillation
-- Low-rank factorization
-  - Decomposing weight matrices
-  - SVD-based compression
-- Trade-offs: size vs speed vs accuracy
-  - Measuring quality degradation
-  - Picking the right quantization level
-  - Device-specific constraints
+<a id="part5"></a>
+# Part V — Technical Practicum: Fine-Tuning, Evaluation, Retrieval, Systems and Mathematics
 
-## 5. Notable Model Families
-- SmolLM / SmolLM2 (Hugging Face)
-  - Sizes: 135M, 360M, 1.7B
-  - Training data and strengths
-- Phi-1 / Phi-2 / Phi-3 (Microsoft)
-  - "Textbook-quality" data approach
-  - Reasoning performance at small size
-- Gemma 2B (Google)
-  - Architecture and license
-  - Use cases
-- Qwen2.5 0.5B / 1.5B / 3B (Alibaba)
-  - Multilingual abilities
-  - Availability of GGUF quantized versions
-- Llama 3.2 1B / 3B (Meta)
-  - License terms
-  - On-device positioning
-- TinyLlama, Mistral 7B (small end)
-  - Continuous pre-training approach
-  - Community quantizations
-- Mobile-oriented models (MobileLLM, Gemini Nano)
-  - Designed specifically for phones
-  - Integration with mobile OS vendors
+*This part turns the technical material in Parts I–III into worked procedures, code
+patterns, and decision tables. It extends Part I Secs. 27–28 and Part II's
+fine-tuning, evaluation and serving chapters. Nothing in this part was benchmarked
+on a GPU in this workspace: codes and protocols are reproducible, quote numbers
+only as estimates or targets, and fill measured tables with your own runs.*
 
-## 6. Running Models Locally
-- llama.cpp and the GGUF format
-  - Building and installing
-  - Loading a GGUF model
-  - CPU vs GPU offload flags
-- Ollama
-  - Model library and pulling models
-  - Running and serving
-- LM Studio
-  - GUI workflow
-  - Model discovery and chat
-- Hugging Face Transformers / Inference
-  - Loading models in Python
-  - Device placement and dtype
-- Browser-based runtimes (WebGPU, WASM)
-  - Privacy benefits of in-browser inference
-  - Performance limits
-- Mobile inference frameworks (llama.cpp mobile, MLC-LLM, ExecuTorch)
-  - Android/iOS deployment
-  - App integration patterns
-- Other runtimes and toolchains
-  - vLLM / TensorRT-LLM for serving
-  - llamafile and GPT4All
-  - Apple MLX and Metal acceleration
-  - WebLLM and browser caches
+Conventions used here:
 
-## 7. Hardware & Deployment
-- CPU vs GPU vs NPU inference
-  - Where each excels
-  - Apple Silicon and Qualcomm NPU support
-- RAM and storage requirements
-  - Estimating memory from model size and quantization
-  - KV cache memory
-- Edge devices and embedded systems (Raspberry Pi, phones)
-  - Practical examples
-  - Thermal and power constraints
-- Batch size and latency considerations
-  - Throughput vs responsiveness
-  - Prefill vs decode phases
-- Power consumption and thermal limits
-  - Battery impact on phones
-  - Sustained vs bursty workloads
+- Commands assume a Linux shell, WSL2, or Termux/PRoot with Python 3.10+.
+- `$` lines are shell commands; code blocks are Python unless marked otherwise.
+- Memory and speed figures marked *estimate* depend on batch size, sequence
+  length, kernel versions, driver, and fragmentation. Measure with the scripts
+  in Sec. 1.8 and Sec. 11.7 rather than trusting a table.
+- Library APIs move quickly (TRL, PEFT, Unsloth, mergekit, llama.cpp). Each
+  section names the function or flag to check with `--help` or the installed
+  version when an API has changed.
 
-## 8. Capabilities & Limitations
-- Typical task performance (summarization, extraction, QA)
-  - What small models do well
-  - Prompting tips for small models (clear instructions, few-shot examples)
-  - Structured output / JSON-mode reliability
-- Tool calling and agentic use
-  - Function/tool calling support in small models
-  - Reliability of multi-step tool use
-  - When a small model can replace an agent's planner
-- Coding and math abilities
-  - Simple code completion
-  - Arithmetic and reasoning limits
-- Reasoning limits
-  - Multi-step reasoning failures
-  - When to defer to a larger model
-- Hallucination behavior
-  - Why small models hallucinate more
-  - Mitigation (grounding, retrieval)
-- Multilingual support
-  - Language coverage varies by model
-  - Low-resource languages
-- Where small models beat large ones (speed, privacy, cost)
-  - Decision framework: small vs large vs cloud
+## Contents of Part V
 
-## 9. Evaluation
-- Benchmarks for SLMs (MMLU, GSM8K, HumanEval, etc.)
-  - What each benchmark measures
-  - Small-model-specific benchmarks
-- Interpreting benchmark scores
-  - Contamination concerns
-  - Comparing models fairly
-- Real-world task evaluation
-  - Building your own test set
-  - Human evaluation
-- Measuring latency, throughput, and memory use
-  - Tokens per second
-  - Peak RAM and time-to-first-token
+1. [Complete 8 GB GPU QLoRA walkthrough](#p5s1)
+2. [Preference tuning for small models: DPO, ORPO, KTO](#p5s2)
+3. [Model merging: linear, SLERP, TIES, DARE](#p5s3)
+4. [Continued pretraining](#p5s4)
+5. [Synthetic data pipeline](#p5s5)
+6. [Practical distillation](#p5s6)
+7. [Hands-on evaluation](#p5s7)
+8. [Retrieval internals](#p5s8)
+9. [Constrained decoding](#p5s9)
+10. [Mathematical appendix](#p5s10)
+11. [GPU performance primer](#p5s11)
+12. [Inference engines compared](#p5s12)
+13. [Quantization formats and quantization-aware training](#p5s13)
+14. [Interpretability exercises on a small model](#p5s14)
+15. [Diagrams](#p5s15)
 
-## 10. Applications
-- On-device personal assistants
-  - Offline voice/text assistants
-- Keyboard/autocomplete and writing aids
-  - Predictive text and grammar
-- Code completion tools
-  - Local copilots
-- Document summarization and classification
-  - Local document pipelines
-- Translation and grammar tools
-  - Offline translation
-- Robotics, IoT, and offline appliances
-  - Real-time constraints
-- Privacy-sensitive domains (health, legal, finance)
-  - Keeping data on-device
+<a id="p5s1"></a>
+## 1. Complete 8 GB GPU QLoRA walkthrough
 
-## 11. Ecosystem & Community
-- Hugging Face Hub and model repositories
-  - Finding and downloading models
-- Open-source vs proprietary small models
-  - Trade-offs and licensing
-- Licensing considerations
-  - Commercial use restrictions
-- Quantized model sharing (GGUF repos)
-  - Community quantization hubs
-- Community benchmarks and leaderboards
-  - Following new releases
+This is an end-to-end recipe for fine-tuning a 1.5B–4B model on an 8 GB laptop
+GPU (for example an RTX 4070 Laptop, Ada architecture, 8 GB GDDR6, BF16 support)
+and for understanding the 7B/8B boundary. It covers environment setup, VRAM
+budgeting, response-only loss masking, packing, checkpointing, and exporting the
+adapter to GGUF for llama.cpp. The workflow is the same on a desktop 8 GB card.
 
-## 12. Practical Projects (ideas for the experiment folder)
-- Run a Qwen2.5 0.5B GGUF model with llama.cpp
-  - Download the model, run a prompt
-- Compare 0.5B vs 3B on a summarization task
-  - Build a small eval set, score outputs
-- Benchmark quantization levels (Q4 vs Q8) on speed and quality
-  - Measure tokens/sec, RAM, output quality
-- Fine-tune a small model with LoRA on a custom dataset
-  - Prepare data, train, evaluate
-- Build a tiny local chatbot
-  - CLI or simple UI
-- Build a local document Q&A / summarizer
-  - Retrieval + small model
-- Compare smol models against a cloud API on cost and latency
-  - Track cost, speed, quality
+### 1.1 Environment: WSL2 (Windows) or native Linux
 
-## 13. Future Directions
-- Smaller models with better reasoning
-  - Efficient training advances
-- On-device training and personalization
-  - Privacy-preserving adaptation
-- Better small multimodal models (vision + text)
-  - Compact vision-language models
-- Specialized domain-specific SLMs
-  - Medical, legal, scientific
-- Growth of local/offline AI ecosystems
-  - Browser, OS, and app integration trends
+Install the NVIDIA Windows driver on Windows only. Do **not** install a Linux
+display driver inside WSL2; CUDA support comes from the Windows driver plus the
+PyTorch wheel. Then, in an admin PowerShell:
 
-## 14. Model Formats & Interoperability
-- GGUF
-  - Quantization variants and metadata
-  - Converting from Hugging Face checkpoints
-- safetensors and PyTorch checkpoints
-  - Safe serialization and loading
-- ONNX and ONNX Runtime
-  - Cross-platform deployment
-- Apple MLX and Core ML
-  - Apple Silicon optimized formats
-- Format conversion pitfalls
-  - Tokenizer/config mismatches
-  - Quantization artifacts
+```powershell
+wsl --install -d Ubuntu-24.04
+wsl --update
+```
 
-## 15. Inference & Serving Optimizations
-- Sampling parameters (temperature, top-p, top-k, repetition penalty)
-  - How they affect small-model output quality
-- Speculative decoding and draft models
-  - Using a tiny model to speed up a larger one
-- KV cache management
-  - Cache size, quantization, and eviction
-- Continuous batching and request scheduling
-- Prompt caching and prefix reuse
-- Serving multiple models / dynamic model switching
+Inside Ubuntu, verify the GPU is visible before installing Python packages:
 
-## 16. Security & Privacy
-- Prompt injection and jailbreaks
-  - Why small models may be more susceptible
-- Supply-chain risks in downloaded models
-  - Verifying model provenance and checksums
-- Data leakage from on-device processing
-  - Logs, caches, and telemetry
-- Model poisoning and backdoors in fine-tuning
-- Safe distribution of quantized models
+```bash
+nvidia-smi
+python3 -m venv ~/qlora-env
+source ~/qlora-env/bin/activate
+python -m pip install -U pip wheel
+```
 
-## 17. Ethics, Safety & Responsible Use
-- Bias and fairness in small models
-- Hallucination risks in high-stakes domains
-- Environmental impact and energy use
-  - Local inference vs cloud carbon trade-offs
-- Licensing and acceptable-use compliance
-- Model cards and transparent documentation
-  - Intended use and limitations
-- Reproducibility: pins, seeds, and versioning
+Install PyTorch with CUDA support following the selector for your CUDA version,
+then the fine-tuning stack:
 
-## 18. Economics & Decision Making
-- Total cost of ownership: local hardware vs cloud API
-  - Upfront device cost vs per-token pricing
-- Hybrid deployment
-  - Model routing: small model first, escalate to large
-  - Privacy-sensitive workloads kept local
-- Choosing a model for a project
-  - Decision framework: capability, speed, cost, privacy
-- Measuring real-world ROI
+```bash
+python -m pip install transformers datasets accelerate peft trl bitsandbytes
+# Optional: Unsloth (Linux/WSL2) provides fused kernels and lower-memory paths
+python -m pip install unsloth
+```
+
+Check that the GPU, BF16, and bitsandbytes are working before downloading a
+model:
+
+```python
+import torch, bitsandbytes, peft, trl, transformers
+print("torch", torch.__version__, "cuda", torch.cuda.is_available())
+print(torch.cuda.get_device_name(0))
+print("bf16", torch.cuda.is_bf16_supported())
+print("peft", peft.__version__, "trl", trl.__version__, "transformers", transformers.__version__)
+```
+
+On a fresh WSL2 install, Python packages live in the Linux filesystem
+(`~/qlora-env`), not on `/mnt/c`, because `/mnt/c` I/O is much slower and some
+file permissions behave differently. Keep datasets and adapters in the Linux
+home too; copy the final GGUF out when done.
+
+Native Windows is possible with current PyTorch and bitsandbytes builds, but
+WSL2 is the lower-friction path for TRL/PEFT/Unsloth examples. On macOS there is
+no CUDA: use MLX/MLX-LM LoRA (Part II §6) or a cloud GPU instead.
+
+### 1.2 VRAM budget by model size and sequence length
+
+The memory during QLoRA training is roughly:
+
+```text
+VRAM ≈ base weights (NF4) + LoRA parameters and gradients
+     + optimizer states (paged 8-bit AdamW) + activations
+     + CUDA context / allocator overhead + temporary buffers
+```
+
+NF4 double quantization stores weights at roughly 0.5 bytes per parameter plus
+small constant overhead. With rank 16 adapters on all linear layers, trainable
+parameters are roughly 0.2%–0.6% of the base for typical 1.5B–8B models. The
+activations depend strongly on sequence length, batch size, attention
+implementation, and whether gradient checkpointing is on.
+
+Approximate peak training VRAM with **batch 1, gradient checkpointing, NF4
+double quant, LoRA r=16 all-linear, paged AdamW 8-bit, BF16 compute** (values
+are estimates to plan with, not measurements):
+
+| Base model | NF4 weights | Adapter + optimizer | Activations @1K | @2K | @4K | Typical 8 GB verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.5B–0.6B | ~0.4 GB | ~0.1 GB | 0.1–0.2 GB | 0.2–0.3 GB | 0.3–0.5 GB | comfortable, can raise rank/batch |
+| 1.5B | ~0.9 GB | ~0.2 GB | 0.2–0.4 GB | 0.3–0.6 GB | 0.5–1.0 GB | comfortable |
+| 3B | ~1.8 GB | ~0.3–0.4 GB | 0.3–0.5 GB | 0.5–0.9 GB | 0.9–1.6 GB | comfortable to 2K–4K |
+| 4B | ~2.4 GB | ~0.4–0.5 GB | 0.4–0.6 GB | 0.6–1.0 GB | 1.0–1.8 GB | comfortable at 1K–2K |
+| 7B–8B | ~4.2–4.8 GB | ~0.6–0.8 GB | 0.5–0.8 GB | 0.8–1.4 GB | 1.4–2.4 GB | tight; 1K–2K with care |
+
+Add roughly 0.4–0.8 GB for the CUDA context, fragmentation, and WSL/display
+overhead. On an 8 GB card only ~7.2–7.6 GB is usually available to PyTorch. That
+is why 7B/8B at 4K is risky while 3B/4B at 2K is generally safe.
+
+Activation memory scales roughly linearly with sequence length after gradient
+checkpointing (and with batch size times gradient accumulation only in the
+micro-batch; gradient accumulation does not multiply activation memory). A
+useful planning table for a 3B–4B model:
+
+| Max sequence length | Relative activation memory | Notes |
+| --- | --- | --- |
+| 512 | 1× | fastest iteration, may truncate long answers |
+| 1024 | ~2× | good default for instruction tuning |
+| 2048 | ~4× | watch memory on 7B/8B |
+| 4096 | ~8× | use on ≤4B, or lower rank / freeze more |
+
+Without gradient checkpointing, activations are several times larger and 4K on
+8 GB is usually out of reach. Turning on gradient checkpointing trades roughly
+20%–40% training speed for a large memory reduction.
+
+Use these knobs, in order, when an 8 GB run is too close to the limit:
+
+1. Lower `max_length` from 4096 to 2048 or 1024.
+2. Keep `per_device_train_batch_size=1` and raise `gradient_accumulation_steps`.
+3. Confirm gradient checkpointing and `use_cache=False` are set.
+4. Lower LoRA rank from 32/16 to 8, or target attention projections only.
+5. Use `paged_adamw_8bit` (or `adamw_8bit`) and NF4 double quantization.
+6. Close other GPU processes; on Windows/WSL check `nvidia-smi` for the display
+   and browser using VRAM.
+
+### 1.3 Dataset format and response-only loss masking
+
+Store supervised examples as JSONL with a chat `messages` list:
+
+```json
+{"messages": [{"role": "system", "content": "You are a concise assistant."}, {"role": "user", "content": "What is the capital of Fiji?"}, {"role": "assistant", "content": "Suva."}]}
+```
+
+The model must learn to produce the assistant's answer, not to reproduce the
+user's question or the chat template. The standard method is to set the labels
+for prompt tokens to `-100`, so cross-entropy ignores them. Use the model's chat
+template and verify the prompt is an exact prefix of the full conversation:
+
+```python
+from datasets import load_dataset
+from transformers import AutoTokenizer
+
+model_id = "Qwen/Qwen2.5-1.5B-Instruct"  # any small instruct model works
+tok = AutoTokenizer.from_pretrained(model_id)
+if tok.pad_token is None:
+    tok.pad_token = tok.eos_token
+
+def encode_example(example, max_len=2048):
+    msgs = example["messages"]
+    prompt_ids = tok.apply_chat_template(
+        msgs[:-1], tokenize=True, add_generation_prompt=True, return_dict=False
+    )
+    full_ids = tok.apply_chat_template(
+        msgs, tokenize=True, add_generation_prompt=False, return_dict=False
+    )
+    if full_ids[:len(prompt_ids)] != prompt_ids:
+        raise ValueError("Chat template prefix mismatch; inspect this tokenizer's template")
+    labels = [-100] * len(prompt_ids) + full_ids[len(prompt_ids):]
+    if all(x == -100 for x in labels):
+        raise ValueError("No assistant tokens survived; check the template and message roles")
+    ids = full_ids[:max_len]
+    labels = labels[:max_len]
+    return {"input_ids": ids, "labels": labels, "attention_mask": [1] * len(ids)}
+
+ds = load_dataset("json", data_files={"train": "train.jsonl", "validation": "valid.jsonl"})
+train_ds = ds["train"].map(encode_example, remove_columns=ds["train"].column_names)
+valid_ds = ds["validation"].map(encode_example, remove_columns=ds["validation"].column_names)
+```
+
+Before training, print one decoded example and which tokens are supervised
+(`labels != -100`). Do this once per model family: Qwen, Llama 3, Gemma, and
+Mistral templates differ, and some templates treat the system turn specially.
+Newer TRL versions also expose `assistant_only_loss=True` on `SFTConfig` for
+conversational datasets, which applies the same idea inside the trainer; verify
+it is supported in your installed TRL before relying on it. A common mistake is
+masking only the first user message when there are multi-turn conversations:
+the code above masks **all** non-final turns including earlier assistant turns,
+which is appropriate when you only want to train on the final response. For
+multi-turn training, mask system/user tokens in every turn and keep every
+assistant turn; loop over turns and apply the same prefix logic per assistant
+span.
+
+Filter very short or empty responses and examples whose assistant span is
+entirely truncated by `max_len`. Split by group (for example, by source
+document or conversation ID) so near-duplicate examples do not appear in both
+train and validation.
+
+### 1.4 Loading the model in 4-bit and attaching LoRA
+
+```python
+import torch
+from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+from peft import LoraConfig, prepare_model_for_kbit_training
+
+bnb_config = BitsAndBytesConfig(
+    load_in_4bit=True,
+    bnb_4bit_quant_type="nf4",
+    bnb_4bit_use_double_quant=True,
+    bnb_4bit_compute_dtype=torch.bfloat16,
+)
+
+model = AutoModelForCausalLM.from_pretrained(
+    model_id,
+    quantization_config=bnb_config,
+    device_map={"": 0},
+    torch_dtype=torch.bfloat16,
+    attn_implementation="sdpa",
+)
+model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+model.config.use_cache = False
+
+peft_config = LoraConfig(
+    r=16,
+    lora_alpha=32,
+    lora_dropout=0.05,
+    bias="none",
+    task_type="CAUSAL_LM",
+    target_modules="all-linear",
+)
+```
+
+`target_modules="all-linear"` is supported by recent PEFT and adapts attention
+and MLP projections. If your PEFT version does not accept it, pass the module
+names explicitly for your architecture, for example
+`["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]`
+for Llama/Qwen/Mistral-style models. Check the model's actual module names with
+`print(model)` before choosing; adapting only `q_proj`/`v_proj` saves memory but
+usually learns less.
+
+With Unsloth the high-level equivalent replaces the `from_pretrained` call:
+
+```python
+from unsloth import FastLanguageModel
+model, tok = FastLanguageModel.from_pretrained(
+    model_name=model_id, max_seq_length=2048, load_in_4bit=True, dtype=torch.bfloat16
+)
+model = FastLanguageModel.get_peft_model(
+    model, r=16, lora_alpha=32, lora_dropout=0.05, bias="none",
+    target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+    use_gradient_checkpointing="unsloth",
+)
+```
+
+Unsloth's fused kernels reduce memory and speed up training on supported
+architectures, but versions track specific GPU/model families. The manual
+PEFT/TRL path above is the portable baseline and the place to start when
+Unsloth fails to install or does not support a new architecture.
+
+### 1.5 Training configuration, packing and checkpointing
+
+```python
+from trl import SFTConfig, SFTTrainer
+
+args = SFTConfig(
+    output_dir="out/qlora-adapter",
+    per_device_train_batch_size=1,
+    per_device_eval_batch_size=1,
+    gradient_accumulation_steps=16,
+    num_train_epochs=2,
+    learning_rate=1e-4,
+    lr_scheduler_type="cosine",
+    warmup_ratio=0.03,
+    bf16=True,
+    optim="paged_adamw_8bit",
+    gradient_checkpointing=True,
+    gradient_checkpointing_kwargs={"use_reentrant": False},
+    logging_steps=10,
+    eval_strategy="steps",
+    eval_steps=50,
+    save_strategy="steps",
+    save_steps=50,
+    save_total_limit=3,
+    max_length=2048,
+    packing=False,
+    report_to="none",
+    seed=42,
+)
+trainer = SFTTrainer(
+    model=model,
+    args=args,
+    train_dataset=train_ds,
+    eval_dataset=valid_ds,
+    peft_config=peft_config,
+    processing_class=tok,  # older TRL versions call this tokenizer=tok
+)
+```
+
+Key choices:
+
+- **Learning rate.** For LoRA adapters, 1e-4 to 2e-4 is a common starting range,
+  higher than typical full fine-tuning rates (full fine-tuning often uses
+  1e-5 to 5e-5). Lower it if validation loss diverges or task metrics regress.
+- **Effective batch size.** `batch 1 × gradient_accumulation_steps 16 = 16`
+  sequences per optimizer step. On tiny datasets, 8–16 is usually enough; on a
+  few hundred examples, increase steps per epoch via smaller accumulation.
+- **Epochs.** 1–3. Small instruction sets overfit fast; save and compare the
+  checkpoint at the best validation loss and the best task metric, not just the
+  final step.
+- **Packing.** Packing concatenates short examples into full-length sequences to
+  avoid padding waste and speed up training. If you use TRL's `packing=True`,
+  feed a conversational dataset and apply template/masking in the trainer
+  (`assistant_only_loss=True` where available) rather than pre-tokenizing
+  manually, and verify that labels from one example are not predicted across an
+  example boundary in a way that changes the objective. With pre-tokenized
+  examples like the code above, `packing=False` is simpler and correct; use
+  padding or a length-grouped sampler instead. For 1K–2K sequence lengths on
+  8 GB, packing mainly helps throughput on short datasets and is not required.
+- **Checkpointing.** `save_steps=50` and `save_total_limit=3` keep disk small
+  because only the adapter is saved. Resume after interruption with
+  `trainer.train(resume_from_checkpoint=True)` or by passing the checkpoint path.
+- **Monitoring.** Log `loss`, `eval_loss`, GPU memory, and tokens/s.
+  `torch.cuda.max_memory_allocated()` and `torch.cuda.max_memory_reserved()`
+  report allocator views; `nvidia-smi` reports total device use including other
+  processes. High reserved but low allocated memory means fragmentation; reduce
+  sequence length or batch or set `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`
+  on supported PyTorch builds.
+
+If training OOMs, confirm `model.config.use_cache=False`, gradient checkpointing
+on, and that evaluation does not hold a second set of activations; try
+`max_length=1024`, then rank 8. If loss is NaN, check learning rate, data labels
+(no example should be all `-100`), and mixed-precision dtype on very old GPUs.
+
+To run training:
+
+```python
+trainer.train()
+trainer.save_model("out/qlora-adapter")
+tok.save_pretrained("out/qlora-adapter")
+print("peak allocated GB:", torch.cuda.max_memory_allocated() / 2**30)
+print("peak reserved GB:", torch.cuda.max_memory_reserved() / 2**30)
+```
+
+The saved adapter is typically tens to a few hundred MB, not a full model. Record
+the base model revision/commit, adapter path, dataset hash, seed, and training
+arguments alongside it; without those the adapter is not reproducible.
+
+### 1.6 Exporting: merge, convert, quantize
+
+There are two deployment paths:
+
+1. **Serve the adapter separately** with PEFT-aware servers or vLLM multi-LoRA
+   support. One base model can serve many adapters; updates are small; but
+   adapter support and batching behavior vary by engine.
+2. **Merge the adapter into a BF16/FP16 base** and then convert/quantize. This
+   gives a single portable model file.
+
+Merge against the **original full-precision base**, never the 4-bit training
+base. NF4 weights are an approximation; adding LoRA deltas into dequantized
+weights and requantizing introduces error and can corrupt the adapter's effect.
+
+```python
+from peft import PeftModel
+from transformers import AutoModelForCausalLM
+
+base = AutoModelForCausalLM.from_pretrained(
+    model_id, torch_dtype=torch.bfloat16, device_map="cpu"
+)
+merged = PeftModel.from_pretrained(base, "out/qlora-adapter").merge_and_unload()
+merged.save_pretrained("out/merged-bf16", safe_serialization=True)
+tok.save_pretrained("out/merged-bf16")
+```
+
+Merging in BF16 on CPU needs roughly 2 bytes per parameter of RAM plus overhead
+(for example ~14 GB for 7B, ~8 GB for 4B). If your machine has only 8 GB of
+system RAM, merge on a machine with more RAM, use Unsloth's merged-save helper
+that streams conversion, or merge on the GPU one tensor at a time with careful
+memory management. Merging in the 4-bit GPU model is not a shortcut.
+
+Convert and quantize with llama.cpp:
+
+```bash
+python convert_hf_to_gguf.py out/merged-bf16 --outfile out/model-bf16.gguf --outtype bf16
+llama-quantize out/model-bf16.gguf out/model-Q4_K_M.gguf Q4_K_M
+```
+
+The conversion script path and accepted `--outtype` values depend on the
+llama.cpp version; check `python convert_hf_to_gguf.py --help`. Keep the BF16
+GGUF as the master, then optionally build an importance matrix and quantize to
+Q4_K_M or another format as in Part II §6 and Part V §13. Test the quantized
+model on the same held-out prompts used to evaluate the adapter, because
+quantization can change adapter gains.
+
+### 1.7 Evaluation before you celebrate
+
+Evaluate four things:
+
+1. **Task quality** on a held-out set you did not train on, compared with the
+   unmodified base model using the same template and sampling parameters.
+2. **General-capability regression** on a small sample of unrelated prompts
+   (math, extraction, refusal behavior) to catch overfitting or forgetting.
+3. **Format validity** for structured outputs (JSON/schema compliance, answer
+   extractability).
+4. **Latency and memory** after merging/quantization; check whether the gain
+   survives Q4_K_M.
+
+Use the evaluation protocol in Sec. 7 of this part, including confidence
+intervals and paired tests. A 50-example set can show a large effect but cannot
+resolve a 2-point difference; see Sec. 7.4.
+
+### 1.8 Reproducible 8 GB GPU benchmark protocol and result template
+
+The measured benchmark in Part II §13 was run on a memory-constrained ARM
+phone. That is useful as a worst-case local baseline but not representative of
+an 8 GB laptop GPU. To make GPU claims reproducible, run the following protocol
+on an RTX 4070 Laptop 8 GB (or similar) and record every field.
+
+Protocol:
+
+1. Record OS/driver/CUDA/PyTorch/transformers/peft/trl/bitsandbytes versions,
+   GPU model, and shared GPU memory settings.
+2. Fix one base model and one adapter (or base only for baseline), one dataset
+   split, seed 42, and decoding parameters (for example greedy for extraction,
+   temperature 0.7/top-p 0.9 for open generation).
+3. Measure **training**: peak allocated and reserved VRAM, wall time per epoch,
+   eval loss, and tokens/s using the same `SFTConfig` for all model sizes.
+   Run each size twice and report both or the median.
+4. Measure **inference** after export: `llama-bench -m <gguf> -p 512 -n 128 -r 5 -o md`
+   for prompt processing and generation, plus a fixed 50-task task-quality run
+   with `llama-server` or `llama-cli`.
+5. Log the exact command lines, dataset SHA-256, model revision, and GGUF hash.
+
+Result template (leave blank until you actually run it; do not copy numbers
+between rows):
+
+| Model / config | Seq len | Peak train VRAM (GB) | Train time / epoch | Eval loss | Task score (base → adapter) | Decode tokens/s (Q4_K_M) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.5B, r=16 | 2048 | to measure | to measure | to measure | to measure | to measure |
+| 3B, r=16 | 2048 | to measure | to measure | to measure | to measure | to measure |
+| 4B, r=16 | 2048 | to measure | to measure | to measure | to measure | to measure |
+| 7B/8B, r=16 | 1024 | to measure | to measure | to measure | to measure | to measure |
+
+No GPU benchmark was run for this edition of the document. Report the protocol
+and environment next to any GPU number; a bare tokens/s figure without model,
+quantization, context length, batch size, and hardware cannot be compared.
+
+<a id="p5s2"></a>
+## 2. Preference tuning for small models: DPO, ORPO and KTO
+
+Supervised fine-tuning teaches a model to imitate demonstrations. Preference
+tuning uses comparisons between better and worse answers to shift behavior:
+helpfulness, tone, safety refusals, concise formatting, or domain-specific
+judgment. It does **not** reliably add factual knowledge or fix a base model
+that cannot perform the task; do SFT and evaluation first.
+
+### 2.1 Data formats
+
+Preference data comes in two common shapes:
+
+- **Paired (DPO/ORPO):** a prompt with one chosen and one rejected response.
+  Store as JSONL:
+
+```json
+{"prompt": [{"role": "user", "content": "Summarize this memo in two bullets."}], "chosen": [{"role": "assistant", "content": "- ...\n- ..."}], "rejected": [{"role": "assistant", "content": "This memo discusses ..."}]}
+```
+
+  Some TRL versions accept a single `prompt` string and string `chosen`/`rejected`
+  fields; check the dataset columns expected by your installed trainer. If you
+  have full conversations, the final assistant turn is the chosen/rejected
+  response, and the earlier messages form the prompt.
+
+- **Unpaired (KTO):** each example is a prompt plus a completion labeled
+  desirable (`true`) or undesirable (`false`), without requiring matched pairs:
+
+```json
+{"prompt": [{"role": "user", "content": "Name three uses of a local LLM."}], "completion": [{"role": "assistant", "content": "Summarization, extraction, and private Q&A."}], "label": true}
+```
+
+Collecting preferences costs more than collecting demonstrations. Sources
+include human comparisons on the same prompts, carefully filtered model outputs
+where a stronger judge/verifier identifies failures, and existing public
+preference datasets if their license and domain match. Watch out for
+length-confounded data (chosen always longer), style confounds (chosen always
+uses bullet lists), and position bias if preferences were collected pairwise.
+
+### 2.2 The three methods and what each optimizes
+
+Let $\pi_\theta$ be the policy (the model being tuned), $\pi_{\text{ref}}$ the
+reference policy (usually the SFT checkpoint), $\beta$ a strength parameter, and
+$y_w, y_l$ the chosen and rejected responses.
+
+**DPO (Direct Preference Optimization)** turns the RLHF objective into a binary
+classification loss without a separate reward model:
+
+$$
+\mathcal{L}_{\text{DPO}} = -\log \sigma\!\left(
+\beta \left[
+\log \frac{\pi_\theta(y_w\mid x)}{\pi_{\text{ref}}(y_w\mid x)}
+-
+\log \frac{\pi_\theta(y_l\mid x)}{\pi_{\text{ref}}(y_l\mid x)}
+\right]\right)
+$$
+
+It needs the policy and reference model log-probabilities for both responses,
+so naive DPO roughly doubles memory/compute relative to SFT. With PEFT/adapter
+policies, some TRL versions can compute the reference by disabling the adapter
+on the same base, avoiding a second copy; verify your version and test that
+the reference log-probs are from the unadapted SFT model, not the running
+policy.
+
+**ORPO (Odds Ratio Preference Optimization)** combines SFT and preference
+optimization in one stage and needs no reference model. It adds an odds-ratio
+term to the negative log-likelihood:
+
+- SFT loss: $\mathcal{L}_{\text{SFT}} = -\log \pi_\theta(y_w\mid x)$ (averaged
+  over tokens).
+- Odds for a response: $\text{odds}_\theta(y\mid x) = \frac{\pi_\theta(y\mid x)}{1-\pi_\theta(y\mid x)}$.
+- Odds-ratio loss: $\mathcal{L}_{\text{OR}} = -\log \sigma(\log \frac{\text{odds}_\theta(y_w|x)}{\text{odds}_\theta(y_l|x)})$.
+- Combined: $\mathcal{L}_{\text{ORPO}} = \mathcal{L}_{\text{SFT}} + \lambda \mathcal{L}_{\text{OR}}$,
+  with $\lambda$ (often 0.1) controlling the preference term.
+
+ORPO is attractive on 8 GB GPUs because it avoids the reference model, but it
+changes how SFT is mixed in; keep the SFT term and evaluate both helpfulness
+and format.
+
+**KTO (Kahneman–Tversky Optimization)** uses unpaired desirable/undesirable
+examples with a prospect-theory-inspired utility. It still re-anchors toward a
+reference model via KL regularization in the objective (or an explicit baseline
+in implementations), so you still pay attention to reference memory and to the
+desirable-to-undesirable ratio. It is useful when you can label good and bad
+outputs independently rather than collect pairwise comparisons. Check TRL's
+`KTOTrainer` arguments for whether a reference model is required in your
+version and how `desirable_weight`/`undesirable_weight` are set.
+
+### 2.3 TRL code patterns
+
+Install the stack from Sec. 1.1. The example below assumes a saved SFT adapter
+or merged SFT model; using the SFT adapter as the starting policy and keeping
+the same base as reference is convenient on limited hardware.
+
+**DPO with PEFT:**
+
+```python
+from datasets import load_dataset
+from peft import LoraConfig
+from transformers import AutoTokenizer
+from trl import DPOConfig, DPOTrainer
+
+tok = AutoTokenizer.from_pretrained(sft_dir)
+if tok.pad_token is None:
+    tok.pad_token = tok.eos_token
+
+train = load_dataset("json", data_files="pref_train.jsonl", split="train")
+valid = load_dataset("json", data_files="pref_valid.jsonl", split="train")
+
+cfg = DPOConfig(
+    output_dir="out/dpo-adapter",
+    beta=0.1,
+    learning_rate=5e-6,
+    per_device_train_batch_size=1,
+    gradient_accumulation_steps=16,
+    num_train_epochs=1,
+    bf16=True,
+    optim="paged_adamw_8bit",
+    gradient_checkpointing=True,
+    logging_steps=10,
+    eval_strategy="steps",
+    eval_steps=50,
+    save_steps=100,
+    max_length=1024,
+    max_prompt_length=512,
+    report_to="none",
+    seed=42,
+)
+trainer = DPOTrainer(
+    model=sft_dir,
+    args=cfg,
+    train_dataset=train,
+    eval_dataset=valid,
+    processing_class=tok,
+    peft_config=LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05,
+                           bias="none", task_type="CAUSAL_LM", target_modules="all-linear"),
+)
+trainer.train()
+trainer.save_model("out/dpo-adapter")
+```
+
+If `DPOTrainer` expects a loaded `AutoModelForCausalLM` rather than a path in
+your TRL version, load the model with `AutoModelForCausalLM.from_pretrained` and
+pass the object; with `ref_model=None`, TRL may derive the reference by
+disabling the PEFT adapter. Test one batch and inspect that the reference logits
+equal the base model logits before a long run. For a full reference copy, load
+a second frozen copy of the SFT model if memory permits; on 8 GB that is usually
+not feasible for 7B/8B, so prefer ORPO or an adapter-disabled reference path.
+
+**ORPO:**
+
+```python
+from trl import ORPOConfig, ORPOTrainer
+
+cfg = ORPOConfig(
+    output_dir="out/orpo-adapter",
+    beta=0.1,              # odds-ratio weight lambda in many TRL versions
+    learning_rate=5e-6,
+    per_device_train_batch_size=1,
+    gradient_accumulation_steps=16,
+    num_train_epochs=1,
+    bf16=True,
+    optim="paged_adamw_8bit",
+    gradient_checkpointing=True,
+    max_length=1024,
+    max_prompt_length=512,
+    report_to="none",
+    seed=42,
+)
+trainer = ORPOTrainer(
+    model=sft_dir,
+    args=cfg,
+    train_dataset=train,
+    eval_dataset=valid,
+    processing_class=tok,
+    peft_config=peft_config,
+)
+trainer.train()
+```
+
+**KTO:**
+
+```python
+from trl import KTOConfig, KTOTrainer
+
+kto_train = load_dataset("json", data_files="kto_train.jsonl", split="train")
+cfg = KTOConfig(
+    output_dir="out/kto-adapter",
+    learning_rate=5e-6,
+    per_device_train_batch_size=1,
+    gradient_accumulation_steps=16,
+    num_train_epochs=1,
+    bf16=True,
+    optim="paged_adamw_8bit",
+    gradient_checkpointing=True,
+    max_length=1024,
+    max_prompt_length=512,
+    report_to="none",
+    seed=42,
+)
+trainer = KTOTrainer(
+    model=sft_dir,
+    args=cfg,
+    train_dataset=kto_train,
+    eval_dataset=kto_valid,
+    processing_class=tok,
+    peft_config=peft_config,
+)
+trainer.train()
+```
+
+Argument names and whether the reference model is inferred from the PEFT config
+vary between TRL releases; run a 1-step dry run and read the trainer's printed
+reference-model behavior before launching. Also confirm that `beta` in
+`ORPOConfig` means the odds-ratio weight (as in TRL's implementation) rather
+than the DPO $\beta$; if unsure, inspect the loss in the installed version.
+
+### 2.4 Setting beta, data size and learning rate
+
+There is no universal value; use these as starting points and validate:
+
+| Method | Typical starting value | Effect of raising it | Effect of lowering it |
+| --- | --- | --- | --- |
+| DPO beta | 0.1 (range ~0.01–0.5) | stays closer to reference; weaker preference shift | stronger shift, more drift/degeneration risk |
+| ORPO beta/lambda | 0.1–0.2 | more weight on preference vs SFT NLL | more SFT-like update |
+| KTO desirable/undesirable weights | 1.0/1.0 to match label balance | upweights one class | downweights one class |
+
+- **Learning rate.** Preference tuning is sensitive; with LoRA, 5e-6 to 2e-5 is
+  a safer starting range than SFT's 1e-4–2e-4. Evaluate after 50–100 optimizer
+  steps, not only at the end.
+- **Epochs.** Often 1–3. Preference datasets can be reused across epochs, but
+  watch for reward hacking and repetitive phrasing.
+- **Prompt/response length.** Truncation can cut the chosen or rejected response
+  and silently change the label. Filter examples longer than the configured
+  `max_length` (prompt + response) rather than truncating them arbitrarily.
+- **Reference-model cost.** DPO and KTO need reference behavior (an SFT snapshot).
+  ORPO avoids a separate reference but couples to SFT loss. On 8 GB, ORPO or
+  PEFT-adapter-disabled reference for DPO are the practical options; benchmark
+  one step's memory before committing.
+
+### 2.5 Length bias and other failure modes
+
+DPO and related methods can inflate response length because the implicit reward
+is a sum or average of token log-ratios and length correlates with preference in
+many datasets. Detecting and controlling it:
+
+1. Log mean chosen/rejected length in the dataset and mean output length over
+   training steps.
+2. Compare chosen and rejected lengths per example; if chosen is almost always
+   longer, match lengths or add length-controlled pairs before training.
+3. Evaluate with a length-penalized metric and inspect outputs at fixed max
+   tokens; do not judge only by win rate from a judge that prefers verbosity.
+4. Watch for "anti-reflection" or sycophancy shifts if the preference data
+   rewards one style; run a small regression suite for safety and factual
+   refusal behavior.
+5. Evaluate against the SFT baseline on the same prompts with randomized
+   A/B order and both orders scored (Sec. 7.3). Report win rate, tie rate,
+   length, and failure counts, not just a single aggregate.
+
+Expected outcome: preference tuning improves judged helpfulness/format while
+leaving knowledge and reasoning roughly unchanged. If reasoning drops or
+refusals become erratic, lower learning rate/beta, reduce epochs, or revisit
+the preference labels; do not assume more optimization steps will fix it.
+
+<a id="p5s3"></a>
+## 3. Model merging: linear, SLERP, TIES and DARE
+
+Model merging combines weights from two or more fine-tuned checkpoints that
+share the same architecture and tokenizer. It is cheap (no training data, no
+gradients) and useful for combining skills when you have several specialist
+adapters or checkpoints fine-tuned from the same base. It is not a substitute
+for training on joint data when the skills conflict, and it cannot add
+knowledge the base and checkpoints never contained.
+
+### 3.1 Methods and formulas
+
+Let $\theta_1, \ldots, \theta_k$ be parameter tensors from checkpoints, and $w_i$
+their weights (with $\sum w_i = 1$ for convex combinations).
+
+- **Linear / model soup:** $\theta = \sum_i w_i \theta_i$. Works best when
+  checkpoints are fine-tuned from the same pretrained initialization with
+  similar hyperparameters. Simple and predictable.
+- **SLERP (spherical linear interpolation):** for two vectors $p, q$ with angle
+  $\Omega = \arccos(\frac{p\cdot q}{\|p\|\|q\|})$ and parameter $t$:
+
+$$
+\text{slerp}(p,q;t) = \frac{\sin((1-t)\Omega)}{\sin\Omega} p + \frac{\sin(t\Omega)}{\sin\Omega} q
+$$
+
+  It interpolates direction on a sphere and preserves magnitude better than
+  linear interpolation. Most libraries apply it tensor-by-tensor, and special
+  cases (nearly parallel/antiparallel vectors) need numerical handling. Useful
+  for two checkpoints; for more than two, combine pairwise.
+- **TIES (Trim, Elect Sign, Disjoint Merge):** start from the base $\theta_0$
+  and task deltas $\delta_i = \theta_i - \theta_0$. For each parameter: trim
+  small-magnitude deltas (keep top $k$ fraction per tensor, e.g., top 20%),
+  elect a sign by summing the surviving deltas, zero out deltas opposing the
+  elected sign, and average the remaining same-sign deltas (weighted by
+  parameter count). This reduces interference between task vectors.
+- **DARE (Drop And REscale):** for each task delta, randomly drop a fraction
+  $p$ of delta elements and rescale the survivors by $1/(1-p)$, then merge (often
+  TIES or linear). It exploits redundancy in fine-tuning deltas and can preserve
+  performance with fewer nonzero updates. Set a different seed or average over
+  seeds and evaluate.
+
+All methods can be applied to full checkpoints or LoRA deltas after merging the
+adapters into the full-precision base. They require aligned parameter names and
+shapes; merging across different bases (for example, Llama-3.2-3B and
+Qwen2.5-3B) is meaningless.
+
+### 3.2 mergekit configurations
+
+`mergekit` supports these methods with YAML configs. Install it in its own
+environment (dependencies can be version-sensitive):
+
+```bash
+python -m pip install mergekit
+```
+
+Linear merge:
+
+```yaml
+slices:
+models:
+  - model: /models/base-specialist-a
+    parameters:
+      weight: 0.5
+  - model: /models/base-specialist-b
+    parameters:
+      weight: 0.5
+merge_method: linear
+dtype: bfloat16
+```
+
+SLERP:
+
+```yaml
+slices:
+models:
+  - model: /models/specialist-a
+  - model: /models/specialist-b
+merge_method: slerp
+base_model: /models/base
+parameters:
+  t: 0.5
+dtype: bfloat16
+```
+
+TIES:
+
+```yaml
+models:
+  - model: /models/specialist-a
+  - model: /models/specialist-b
+merge_method: ties
+base_model: /models/base
+parameters:
+  weight: 0.5
+  density: 0.2
+  normalize: true
+dtype: bfloat16
+```
+
+DARE-TIES:
+
+```yaml
+models:
+  - model: /models/specialist-a
+  - model: /models/specialist-b
+merge_method: dare_ties
+base_model: /models/base
+parameters:
+  weight: 0.5
+  density: 0.2
+  normalize: true
+dtype: bfloat16
+```
+
+Run with `mergekit-yaml config.yaml out/merged --cuda` (omit `--cuda` for CPU;
+CPU is slower but works for small models) and check `mergekit-yaml --help` for
+the options supported by your installed version. The `slices:` wrapper and
+schema have changed across releases; if a config errors, inspect the examples
+shipped with the installed package. Some methods in mergekit accept a `tokenizer_source`
+or `base_model`; specify the base explicitly for TIES/DARE.
+
+For LoRA adapters specifically, mergekit can merge adapter deltas in some
+releases, or you can use PEFT's weighted adapter combination:
+
+```python
+from peft import PeftModel
+
+model = PeftModel.from_pretrained(base_bf16, "out/adapter-a")
+model.load_adapter("out/adapter-b", adapter_name="b")
+model.add_weighted_adapter(
+    adapters=["default", "b"],
+    weights=[0.5, 0.5],
+    adapter_name="combined",
+    combination_type="linear",  # or "cat", "svd" depending on PEFT version
+)
+model.set_adapter("combined")
+model.merge_and_unload().save_pretrained("out/merged-lora-bf16", safe_serialization=True)
+```
+
+The default adapter's name is usually `"default"`; verify with
+`model.peft_config.keys()`. `combination_type` options vary by PEFT version and
+may include `"linear"`, `"ties"`, `"slerp"`, `"cat"`, and `"dare_ties"`; check
+the installed docs. PEFT combines adapters in the rank space, not full weights,
+so results can differ from merging merged-checkpoint weights.
+
+### 3.3 The 4-bit merge trap
+
+The temptation is to load the QLoRA training model (NF4 base plus adapter) and
+call `merge_and_unload()`, then save. Do not do this for a deployable merge:
+
+- The base weights are stored in NF4 with quantization scales; the adapter was
+  trained against those quantized weights. Merging into dequantized 4-bit
+  weights approximates the adapter update and then saving/quantizing again
+  stacks quantization error on error.
+- `merge_and_unload()` expects to load the base in the dtype/quantization
+  configuration used; a 4-bit base cannot be merged into a high-precision
+  checkpoint by `save_pretrained` without dequantizing, and the resulting file
+  may be mislabeled if the procedure is not verified.
+- The correct sequence is: train adapter on QLoRA base → reload the **original
+  BF16/FP16 base** → apply adapter → merge → save BF16 → quantize once to GGUF
+  (or other serving format). This is also true for preference-tuned adapters
+  and continued-pretraining adapters.
+
+Always run the merged model on the same evaluation set before and after
+quantization. A merge that improves one benchmark may erase another; TIES/DARE
+especially need validation because `density` and sign election can discard
+low-magnitude but important updates.
+
+### 3.4 When merging is worth it
+
+Merge when: you have several compatible fine-tunes from the same base; you need
+to combine style/format adaptation with domain adaptation; or you want to
+ensemble capabilities without running multiple models. Do not merge when:
+checkpoints have different chat templates/tokenizers; you need new factual
+knowledge that neither specialist learned jointly; or one checkpoint was
+trained with a different base revision. In those cases, collect the combined
+data and fine-tune, or route between separate adapters at serving time.
+
+<a id="p5s4"></a>
+## 4. Continued pretraining
+
+Continued pretraining (CPT) continues next-token training on a domain corpus
+when you need the model to absorb a **distribution** — vocabulary, document
+structure, notation, style, or a language — rather than just a task mapping or a
+few retrievable facts. It is the most expensive option in the small-model
+toolbox; choose it deliberately.
+
+### 4.1 CPT versus RAG versus SFT
+
+| Need | Best first choice | Why |
+| --- | --- | --- |
+| Answer questions about a small, changing document set | RAG | Facts stay fresh; no retraining; citations are verifiable |
+| Follow a task format or policy (extract fields, classify, reply in a style) | SFT / LoRA | Cheap, targeted, easy to evaluate |
+| Learn a new domain vocabulary, notation, or long-form style | CPT, then SFT | SFT alone often memorizes surface patterns and forgets rare terms |
+| Add a language or script underrepresented in pretraining | CPT with vocabulary review | Tokenizer may fragment text badly; model needs broad exposure |
+| Inject a large body of structured knowledge where retrieval is unusable | CPT (with caution) | Expensive and hard to verify; expect forgetting and hallucination risk |
+
+Run a quick experiment first: does a strong retrieval baseline plus an SFT
+adapter satisfy your evaluation? If yes, CPT is unjustified. CPT on a tiny
+corpus with a high learning rate can make the model worse at everything else.
+
+### 4.2 Data curation and mixing
+
+A CPT corpus should be:
+
+- **In-domain and large enough:** often millions to billions of tokens for a
+  new domain, though a small model with a narrow style can show changes on
+  hundreds of thousands of tokens. Measure domain perplexity before and after.
+- **Cleaned and deduplicated:** remove boilerplate, navigation text, repeated
+  templates, and exact/near duplicates. Deduplication matters more in CPT than
+  in SFT because repeated sequences dominate gradients.
+- **Decontaminated:** exclude your evaluation sets and their near-duplicates;
+  otherwise perplexity and downstream scores are contaminated.
+- **Licensed and traceable:** record source, license, and collection date;
+  keep a manifest with hashes so the corpus can be reproduced or removed.
+
+Mix in **general replay data** to limit catastrophic forgetting. A common
+starting range is 10%–30% general-domain text alongside 70%–90% domain text,
+adjusted by evaluation: if general benchmarks regress, raise the replay share
+or lower the LR; if domain perplexity barely moves, increase domain share or
+training tokens. There is no universal ratio; small models forget faster than
+large ones and benefit from more replay. Also mix in a small amount of your
+target SFT/instruction data if you have it, so the model does not drift into
+document-completion mode.
+
+### 4.3 Optimizer and learning-rate re-warming
+
+CPT resumes from an existing checkpoint, so do not restart at the original
+pretraining peak LR. Re-warm the optimizer and LR:
+
+- **Peak LR.** For full-parameter CPT on small models, common starting ranges
+  are roughly 1e-5 to 5e-5 (lower than initial pretraining, higher than SFT).
+  For LoRA CPT, 1e-4 to 2e-4 is common. These are starting points; monitor loss
+  spikes and general-benchmark regression.
+- **Warmup.** Add a short linear warmup (for example 1%–5% of total steps or a
+  few hundred steps) so a fresh optimizer state does not shock the weights. If
+  resuming optimizer state, a shorter warmup is still prudent when changing
+  data distribution or LR.
+- **Decay.** Cosine or linear decay to near zero over the CPT run, or a
+  warmup–stable–decay schedule if you want a stable phase for data mixing
+  experiments. Save intermediate checkpoints because the best domain point may
+  not be the final step.
+- **Optimizer.** Reuse AdamW memories carefully; starting a fresh optimizer
+  after a long pause is acceptable if you warm up, while resuming exact state
+  requires matching parameter groups and precision. For QLoRA, use paged
+  optimizer states as in Sec. 1.
+- **Batch size.** Larger batches stabilize CPT; on one 8 GB GPU use gradient
+  accumulation and packed sequences of domain documents. Keep document
+  boundaries flagged or packed consistently with your objective.
+
+A practical schedule for a small model and a modest domain corpus might be
+one epoch at low LR with 5% general replay, saving every few hundred steps,
+then fine-tuning the best CPT checkpoint on task SFT. Measure general
+capability after every few checkpoints; stop when general scores drop faster
+than domain gains.
+
+### 4.4 LoRA versus full fine-tuning for CPT
+
+LoRA on a quantized base is enough to adapt **format, tone, and some domain
+patterns**, and it is much cheaper. It is often weak at absorbing large amounts
+of new factual or lexical knowledge, because the low-rank update is a limited
+capacity bottleneck and the base weights stay frozen. For a new language,
+technical notation, or a large vocabulary shift, full-parameter CPT (in BF16,
+or with a quantization-aware setup) or a higher-capacity adapter is more
+appropriate. If you must use QLoRA, evaluate domain perplexity and term recall
+directly, and consider also training the embedding/output layers if you
+extend the vocabulary.
+
+### 4.5 Extending the vocabulary for domain terms
+
+A tokenizer trained on general text can split a domain's terms into many
+fragments. For Pali (and Sanskrit-derived material), long compounds, diacritics,
+and declension patterns may tokenize as dozens of tiny pieces, increasing
+sequence length and weakening learning. Extending the vocabulary can help, but
+new tokens start with no pretrained embedding and need enough training data to
+learn meaning.
+
+Check how the tokenizer handles domain text first:
+
+```python
+from transformers import AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained(model_id)
+sample = "Pali compounds such as dhammacakkappavattana and anicca, dukkha, anatta"
+pieces = tok.tokenize(sample)
+print(len(pieces), pieces[:40])
+print("tokens per character:", len(tok(sample)["input_ids"]) / len(sample))
+```
+
+If the ratio is high and terms split into character fragments, train a
+domain-aware tokenizer and add the new tokens:
+
+```python
+from tokenizers import Tokenizer, models, trainers, pre_tokenizers
+from transformers import AutoTokenizer
+
+corpus_files = ["domain_corpus.txt"]  # plain UTF-8 text, one document per line
+raw = Tokenizer(models.BPE(unk_token="<unk>"))
+raw.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
+trainer = trainers.BpeTrainer(
+    vocab_size=8000,
+    special_tokens=["<unk>", "<s>", "</s>"],
+    show_progress=True,
+)
+raw.train(corpus_files, trainer)
+
+# Alternatively train a SentencePiece model with sentencepiece and load it via
+# transformers' T5/Llama tokenizers. The key is that the resulting vocabulary
+# covers the domain's frequent subwords.
+
+tok = AutoTokenizer.from_pretrained(model_id)
+new_tokens = []
+existing = set(tok.get_vocab().keys())
+for token in raw.get_vocab().keys():
+    if token.startswith("Ġ"):  # ByteLevel marker; adapt to your tokenizer scheme
+        token = token.replace("Ġ", " ")
+    token = token.strip()
+    if token and token not in existing and len(token) > 1:
+        new_tokens.append(token)
+# Keep a bounded number of genuinely useful tokens and test them one batch at a time
+new_tokens = list(dict.fromkeys(new_tokens))[:500]
+tok.add_tokens(new_tokens)
+model.resize_token_embeddings(len(tok))
+
+# Initialize new token embeddings from the mean of existing embeddings
+import torch
+with torch.no_grad():
+    emb = model.get_input_embeddings().weight
+    old_n = emb.shape[0] - len(new_tokens)
+    mean = emb[:old_n].mean(dim=0, keepdim=True)
+    emb[old_n:] = mean.to(emb.dtype)
+    out = model.get_output_embeddings()
+    if out is not None and not torch.equal(out.weight, emb):
+        out.weight[old_n:] = mean.to(out.weight.dtype).expand(len(new_tokens), -1)
+
+tok.save_pretrained("out/tokenizer-extended")
+model.save_pretrained("out/model-extended")
+```
+
+Adapt the marker handling to the tokenizer: SentencePiece uses `▁` for spaces,
+ByteLevel BPE uses `Ġ`. New tokens must be saved with the model/tokenizer and
+kept synchronized through any GGUF conversion. Prefer adding whole domain
+morphemes or frequent compounds, not every inflected form; 200–2,000 added
+tokens is often safer than a huge vocabulary expansion on a small model.
+Because new token embeddings are randomly initialized, freeze them initially
+or train them with full CPT rather than only LoRA on attention; evaluate old
+language performance to detect degradation. The same discipline applies to
+adding new scripts or symbols beyond Pali.
+
+Note that training a tokenizer on the whole domain corpus and then running CPT
+with the expanded vocabulary changes token IDs and embedding matrix size; you
+cannot load old LoRA adapters trained on the original tokenizer without
+accounting for the resize. Start adapters after the vocabulary is fixed.
+
+### 4.6 Evaluation
+
+Track both sides:
+
+- **Domain:** held-out domain perplexity, term recall/translation or
+  transcription accuracy, document-completion quality, and task metrics after
+  SFT.
+- **General:** a small benchmark suite or fixed set of prompts covering
+  reasoning, code, factual QA, and safety; compare base vs each checkpoint.
+- **Token efficiency:** tokens per character on domain text before/after
+  vocabulary extension, and effective context usage.
+- **Operational:** training tokens, GPU hours, final memory footprint, and the
+  cost of repeating this when the domain changes.
+
+If general capability drops sharply, add replay data, lower the LR, reduce
+steps, or prefer a LoRA/adapter solution. CPT is a success only if the domain
+gain survives both general evaluation and downstream SFT.
+
+<a id="p5s5"></a>
+## 5. Synthetic data pipeline
+
+Synthetic data is useful when human demonstrations are scarce or expensive, but
+it is not free: a teacher's errors, biases, and style become the student's, and
+naive pipelines produce repetitive, templated datasets that inflate benchmark
+scores through contamination. Treat synthesis as an engineering pipeline with
+logging, deduplication, and quality gates.
+
+### 5.1 Pipeline stages
+
+1. **Seed tasks and taxonomy.** Define the skill/domain coverage you need and a
+   seed set of 50–200 human-written prompts or examples per category. Generate
+   prompt variations from templates, entity lists, document snippets, or
+   self-instruct evolution, but keep the seed taxonomy as a coverage checklist.
+2. **Teacher generation.** Use the strongest model you can afford (local or
+   API) with explicit system prompts that specify task, audience, format, and
+   refusal conditions. Generate several candidates per seed where budget allows;
+   record teacher model, version, prompt hash, decoding parameters, and license.
+3. **Normalization.** Strip boilerplate wrappers, normalize whitespace and
+   Unicode, enforce chat format, and parse structured outputs. Drop malformed
+   outputs early.
+4. **Quality filtering and rejection sampling.** Apply deterministic checks
+   (schema validation, length bounds, answer-format checks) and learned
+   filters (reward model, verifier, LLM judge, or task-specific tests for code
+   and math). Keep a rejection log to see which seeds fail.
+5. **Deduplication.** Exact hashes remove repeated outputs; near-duplicate
+   MinHash/SimHash or n-gram Jaccard removes paraphrased copies. Deduplicate at
+   the prompt, response, and example level, and split by group before sharing
+   across train/validation.
+6. **Decontamination.** Remove examples that overlap with your evaluation sets
+   (n-gram overlap or embedding similarity to eval prompts and references).
+   Keep eval data never used for seed expansion or few-shot examples.
+7. **Human spot-check.** Sample 50–100 accepted examples and review accuracy,
+   style, and safety. Use disagreements to refine filters. Synthetic data
+   should be checked by a human before it trains a user-facing model.
+8. **Training split and iteration.** Split train/validation by seed group or
+   source cluster so near-duplicates do not leak; train a small SFT/QLoRA run
+   and compare against a human-data baseline. Iterate on the weakest category
+   with targeted seeds rather than generating more of everything.
+
+### 5.2 Failure modes and safeguards
+
+- **Model collapse / homogenization:** training a model on its own outputs for
+  multiple generations narrows diversity. Mix real data, keep a frozen teacher,
+  and track lexical/semantic diversity across generations.
+- **Teacher errors:** plausible-sounding fabrications are the default failure.
+  Require verifiable checks for code (tests pass), math (symbolic/numeric
+  check), extraction (schema plus source span), and citations (source exists).
+  For open-ended tasks, use multiple judges or human audit.
+- **License and terms:** some model providers restrict using outputs to train
+  competing models or require attribution. Check the teacher's terms and the
+  source corpus license; record provenance per example.
+- **Contamination via self-instruct:** generated prompts can echo evaluation
+  questions seen in the teacher's training data. Decontaminate before training
+  and choose held-out evaluation sets written after the synthesis pipeline.
+- **Reply-length and stylistic artifacts:** teacher outputs tend to be long and
+  structured. Add length/diversity constraints or generate both concise and
+  detailed variants; evaluate against human references.
+- **Unbalanced rejection:** a strict filter may discard all hard examples,
+  leaving only easy ones. Track acceptance rate by category and manual quality
+  per category.
+
+### 5.3 Minimal reproducible pipeline
+
+The following standard-library script implements generation with a pluggable
+teacher function, deterministic filters, exact and n-gram deduplication, and
+decontamination against an eval file. Replace `call_teacher` with your local
+server or API client.
+
+```python
+import hashlib, json, re, sys
+from collections import defaultdict
+
+def call_teacher(prompt, system):
+    raise NotImplementedError("wire to your local llama-server or API; return text")
+
+def normalize(text):
+    text = text.replace("\r\n", "\n").strip()
+    text = re.sub(r"[ \t]+", " ", text)
+    return text
+
+def shingles(text, n=5):
+    toks = re.findall(r"\w+", text.lower())
+    return {tuple(toks[i:i+n]) for i in range(max(0, len(toks)-n+1))}
+
+def jaccard(a, b):
+    if not a or not b:
+        return 0.0
+    return len(a & b) / len(a | b)
+
+def load_eval_shingles(path):
+    out = set()
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            out |= shingles(json.loads(line).get("prompt", ""))
+    return out
+
+def passes_quality(ex, max_chars=8000):
+    ans = ex["response"]
+    if not ans or len(ans) < 20 or len(ans) > max_chars:
+        return False, "length"
+    if ans.lower().strip() in {"i cannot help with that.", "as an ai language model"}:
+        return False, "boilerplate"
+    return True, "ok"
+
+def synthesize(seeds, out_path, eval_path, n_variants=3, max_jaccard=0.8):
+    eval_sh = load_eval_shingles(eval_path)
+    seen_hash, seen_sh = set(), []
+    accepted = rejected = 0
+
+    with open(out_path, "w", encoding="utf-8") as out:
+        for seed in seeds:
+            for k in range(n_variants):
+                prompt = seed["prompt"] if k == 0 else f"{seed['prompt']}\nVariation {k+1}: use a different example."
+                try:
+                    response = normalize(call_teacher(prompt, seed["system"]))
+                except Exception as e:
+                    rejected += 1
+                    print("teacher error:", type(e).__name__, e, file=sys.stderr)
+                    continue
+                h = hashlib.sha256(response.encode()).hexdigest()
+                sh = shingles(prompt + "\n" + response)
+                if h in seen_hash:
+                    rejected += 1
+                    continue
+                if any(jaccard(sh, s) > max_jaccard for s in seen_sh):
+                    rejected += 1
+                    continue
+                if len(sh & eval_sh) >= 3:
+                    rejected += 1
+                    continue
+                ex = {"category": seed["category"], "prompt": prompt, "response": response,
+                      "teacher": "replace-with-teacher-id"}
+                ok, reason = passes_quality(ex)
+                if not ok:
+                    rejected += 1
+                    continue
+                seen_hash.add(h)
+                seen_sh.append(sh)
+                out.write(json.dumps(ex, ensure_ascii=False) + "\n")
+                accepted += 1
+
+    print(f"accepted={accepted} rejected={rejected} acceptance_rate={accepted/max(1, accepted+rejected):.2%}")
+
+if __name__ == "__main__":
+    seeds = [json.loads(l) for l in open("seeds.jsonl", encoding="utf-8")]
+    synthesize(seeds, "synthetic.jsonl", "eval.jsonl")
+```
+
+For production, replace pairwise Jaccard (quadratic) with MinHash/LSH through a
+deduplication library or banded n-gram indexing, chunk the corpus by category,
+and run in parallel with per-worker output and a final global dedup pass.
+Prefer multiple filtering signals (heuristic + model judge + verifier) and
+record the reason each example was rejected; the rejection distribution is the
+most useful diagnostic for improving seeds. For math/code categories, call
+tests/symbolic verifiers in the pipeline; for factual tasks, require supporting
+source snippets and verify citations programmatically. Also compute tokens and
+cost per accepted example so you can compare synthetic data against human
+annotation.
+
+<a id="p5s6"></a>
+## 6. Practical distillation
+
+Distillation trains a smaller student to imitate a larger teacher's behavior
+(or its output distribution). It is the standard way to build capable small
+models when you control a teacher and have compute for student training, but
+it has hard limits: the student cannot reliably exceed its teacher, and
+capacity/architecture/tokenizer constraints determine what transfers.
+
+### 6.1 Off-policy logit distillation
+
+For a student $p_S$ and teacher $p_T$ over a vocabulary $V$, with temperature
+$T>0$ and softmax over logits $z$:
+
+$$
+p_i^{(T)} = \frac{\exp(z_i / T)}{\sum_{j=1}^{V}\exp(z_j / T)}
+$$
+
+The standard loss is a weighted sum of the student's cross-entropy against the
+hard label $y$ and the KL divergence between tempered teacher and student
+distributions:
+
+$$
+\mathcal{L} = (1-\alpha)\,\text{CE}(y, p_S^{(1)})
++ \alpha\, T^2\, \text{KL}\!\left(p_T^{(T)} \,\|\, p_S^{(T)}\right)
+$$
+
+The $T^2$ factor keeps the gradient magnitude roughly constant when $T$ changes
+(because the gradient of softmax with temperature scales as $1/T^2$). Common
+starting values: $T=2$–$5$ and $\alpha=0.5$–$0.9$ when soft targets are the
+main signal; lower $\alpha$ if the teacher is noisy on the hard labels. For
+causal LMs, compute the loss over supervised response tokens only, matching the
+SFT masking from Sec. 1.3.
+
+Why it helps: soft labels carry relative probabilities among all vocabulary
+tokens (the "dark knowledge" of which wrong tokens are nearly right), not just
+the single reference token. This matters most when the student is much smaller
+than the teacher and when the dataset is limited.
+
+Minimal manual training step (single GPU; teacher frozen, no gradients):
+
+```python
+import torch.nn.functional as F
+
+def kd_loss(student_logits, teacher_logits, labels, T=2.0, alpha=0.7):
+    # logits: [batch, seq, vocab]; labels: [batch, seq] with -100 on prompt tokens
+    mask = labels.ne(-100)
+    hard = F.cross_entropy(
+        student_logits.view(-1, student_logits.size(-1)),
+        labels.view(-1),
+        ignore_index=-100,
+    )
+    if mask.sum() == 0:
+        return hard
+    s = student_logits[mask]
+    t = teacher_logits[mask]
+    log_p_s = F.log_softmax(s / T, dim=-1)
+    p_t = F.softmax(t / T, dim=-1)
+    kl = F.kl_div(log_p_s, p_t, reduction="batchmean", log_target=False)
+    return (1 - alpha) * hard + alpha * T * T * kl
+
+# inside the training step, with teacher in eval/no_grad on same device or CPU offload:
+# teacher_logits = teacher(**batch).logits.detach()
+```
+
+In practice, loading a second 7B teacher in BF16 alongside a small student can
+exceed 8 GB. Options: offload teacher layers to CPU and stream them, run
+teacher logits offline once into a compressed top-k logit dump, use a smaller
+teacher, or use sequence-level/on-policy methods that only need sampled text.
+Top-k logit storage keeps the strongest $k$ probabilities per position plus the
+student's mass for the rest; it reduces I/O but adds preprocessing.
+
+### 6.2 On-policy distillation and GKD
+
+Off-policy KD trains the student on teacher-generated text, so at inference time
+the student sees its own prefixes and errors compound (exposure bias). On-policy
+distillation (for example Generalized Knowledge Distillation, GKD) samples
+trajectories from the **student**, then asks the teacher to evaluate those
+trajectories token by token. The loss combines a supervised term on teacher
+data with a divergence term on student-generated data (commonly JSD or forward
+KL):
+
+- Generate sequences $y \sim \pi_S(\cdot\mid x)$ (no gradients or truncated).
+- Score each token with teacher and student distributions.
+- Minimize $\mathcal{L} = \lambda\,\text{KD(student-generated)} + (1-\lambda)\,\text{CE(teacher data)}$,
+  with $\lambda$ often around 0.5 and a divergence such as JSD (symmetric) to
+  avoid mode collapse from reverse KL.
+
+TRL includes `GKDTrainer` and `GKDConfig` in recent versions (check names in
+your installed version). A sketch of the data flow rather than a version-
+specific call:
+
+```python
+from trl import GKDConfig, GKDTrainer
+
+cfg = GKDConfig(
+    output_dir="out/gkd",
+    teacher_model_name_or_path="teacher-model-id",
+    beta=0.5,                  # weight of student-generated distribution term (check API)
+    temperature=1.0,
+    max_new_tokens=256,
+    num_train_epochs=1,
+    per_device_train_batch_size=1,
+    gradient_accumulation_steps=8,
+    bf16=True,
+    report_to="none",
+)
+# trainer = GKDTrainer(model="student-model-id", args=cfg, train_dataset=prompts_ds)
+# trainer.train()
+```
+
+Read the installed `GKDConfig` fields before using this; parameter names
+(`beta`, `lmbda`, `seq_kd`, etc.) and the JSD/KL defaults have changed across
+releases. GKD usually requires prompts without gold answers and a capable
+teacher; it improves robustness to the student's own errors, at the cost of
+online generation and repeated teacher forward passes.
+
+### 6.3 Distillation across different tokenizers
+
+Token-level KL requires identical token vocabularies. If teacher and student
+use different tokenizers:
+
+1. **Sequence-level distillation (simplest):** generate teacher responses on
+   your prompt set, filter them, and fine-tune the student with standard SFT.
+   This loses soft-label information but works across any tokenizer and is often
+   strong for small models.
+2. **Shared-vocabulary student:** train or adapt the student tokenizer to the
+   teacher's vocabulary (or train a new student from scratch with the teacher's
+   tokenizer). Expensive for pretrained students because embeddings change.
+3. **Logit alignment/projection:** if vocabularies overlap substantially,
+   align identical tokens and ignore or project mismatches; if one tokenizer
+   splits a word into multiple tokens, per-token KL is misaligned and requires
+   token-level alignment/segmentation or optimal transport. This is complex and
+   error-prone; only consider it when both tokenizers are related (for example,
+   same family with added special tokens) and validate carefully.
+4. **Hybrid:** on-policy sequence-level KD using teacher scoring/ranking of
+   student samples (teacher rates or scores each student continuation), then
+   SFT or preference-style updates; this avoids vocabulary alignment entirely.
+
+For most small-model projects, sequence-level distillation with strong
+filtering plus top-k logit KD on a same-tokenizer pair is the pragmatic path.
+
+### 6.4 When and how to evaluate distillation
+
+Distillation is for **behavior/capability transfer** into a cheaper or
+smaller model, not a way to create knowledge beyond the teacher. Distill when:
+you need lower latency/memory than the teacher; you have a large teacher with
+reliable outputs on your domain; or you want to compress a task-specific
+fine-tune into a smaller student. Do not distill if the student architecture
+cannot represent the task or if the teacher's errors are unacceptable — the
+student will learn them.
+
+Evaluate the student against: the teacher (upper reference), the student's
+pre-distillation base, and if available, a human-data SFT student baseline.
+Use the same held-out prompts, decoding settings, and schema checks; include a
+small general-capability sample to detect collapse, and report token/latency
+savings alongside quality. Check that teacher licenses permit training a
+student and record teacher version and generation parameters for every
+distillation dataset.
+
+<a id="p5s7"></a>
+## 7. Hands-on evaluation
+
+Evaluation is where small-model projects most often fool themselves: a handful
+of cherry-picked prompts, a single judge call, or a benchmark contaminated by
+the training set. This section covers running `lm-evaluation-harness` with a
+custom task, designing LLM-as-judge evaluations that resist common biases, and
+computing confidence intervals and paired tests for small samples.
+
+### 7.1 lm-evaluation-harness with custom tasks
+
+The EleutherAI `lm-evaluation-harness` (`lm_eval`) is a standard way to run
+fixed task definitions across models. Install it from its repository (the
+package name is `lm-eval`) and check the version; task YAML conventions have
+changed across releases.
+
+For a **generation task** with exact-match scoring, create a local task
+directory `tasks/my_domain_qa.yaml` and a JSONL test file with `question` and
+`answer` fields:
+
+```yaml
+task: my_domain_qa
+dataset_path: json
+dataset_kwargs:
+  data_files:
+    test: /absolute/path/to/eval_qa.jsonl
+test_split: test
+output_type: generate_until
+doc_to_text: "Question: {{question}}\nAnswer:"
+doc_to_target: "{{answer}}"
+generation_kwargs:
+  until:
+    - "\n"
+  max_gen_toks: 32
+  do_sample: false
+metric_list:
+  - metric: exact_match
+    aggregation: mean
+    higher_is_better: true
+    ignore_case: true
+    ignore_punctuation: true
+metadata:
+  version: 1.0
+```
+
+Run it with:
+
+```bash
+lm_eval --model hf \
+  --model_args pretrained=Qwen/Qwen2.5-1.5B-Instruct,dtype=bfloat16 \
+  --tasks my_domain_qa \
+  --include_path ./tasks \
+  --batch_size 1 \
+  --output_path out/lm_eval \
+  --log_samples
+```
+
+For **multiple-choice** tasks, `output_type: loglikelihood`, `doc_to_text` can
+be a Jinja2 template using `{{choice}}`, `doc_to_target` is the correct choice
+index, `doc_to_choice` lists choices, and metrics are `acc` and `acc_norm`:
+
+```yaml
+task: my_domain_mc
+dataset_path: json
+dataset_kwargs:
+  data_files:
+    validation: /absolute/path/to/eval_mc.jsonl
+test_split: validation
+output_type: multiple_choice
+doc_to_text: "Question: {{question}}\nAnswer:"
+doc_to_target: "{{label}}"
+doc_to_choice: "{{choices}}"
+metric_list:
+  - metric: acc
+    aggregation: mean
+    higher_is_better: true
+  - metric: acc_norm
+    aggregation: mean
+    higher_is_better: true
+metadata:
+  version: 1.0
+```
+
+Notes for valid task design:
+
+- Pin a `version` and record the harness commit; the logged samples should
+  include raw prompts and model outputs so results can be audited.
+- Use `filter` (Jinja expressions) to drop malformed rows during dataset
+  loading, and keep the test set small enough for fast iteration but large
+  enough for statistical resolution (see Sec. 7.4).
+- `exact_match` is brittle for generative QA; report it alongside token-F1 or
+  a judged/normalized metric when answers are free text. For extraction and
+  classification, exact match/accuracy is appropriate.
+- Contamination: keep your evaluation JSONL completely separate from training
+  and synthetic data, and run n-gram overlap checks.
+- If the task uses a chat model, verify whether the harness applies a chat
+  template; pass the tokenizer/chat-template arguments expected by your model
+  and harness version, and check `--log_samples` output before trusting numbers.
+
+### 7.2 LLM-as-judge design and biases
+
+LLM judges are convenient for open-ended quality (helpfulness, faithfulness,
+style), but they are measurements with biases, not ground truth. Known biases:
+
+- **Position bias:** preference for the first or second answer. Randomize order
+  and score both orders, or swap and average.
+- **Verbosity bias:** longer answers look better. Control length or compute
+  length-normalized scores; blind the judge to length where possible.
+- **Self-preference / family bias:** judges favor text from their own model
+  family or familiar style. Use a different judge family from the candidates
+  when possible, or use multiple judges.
+- **Sycophancy / anchoring:** judges may agree with asserted answers or a
+  reference. Use neutral phrasing and reference-free pairs when possible.
+- **Formatting bias:** markdown structure can outweigh content. Strip or
+  normalize formatting or instruct the judge to ignore it.
+- **Rubric drift:** the judge changes criterion across calls. Use a fixed
+  rubric, low temperature, and a stable prompt version.
+
+A pairwise ballot with order swapping and a position-bias diagnostic:
+
+```python
+import json, random
+
+JUDGE_TEMPLATE = """You are evaluating two answers to the same task.
+Judge only against this rubric: {rubric}
+Task:
+{task}
+
+Answer 1:
+{first}
+
+Answer 2:
+{second}
+
+Reply with JSON only: {{"winner": "1" or "2" or "tie", "reason": "one short sentence"}}"""
+
+def parse_verdict(text):
+    text = text.strip().strip("`")
+    obj = json.loads(text)
+    w = obj["winner"]
+    if w not in {"1", "2", "tie"}:
+        raise ValueError(w)
+    return w
+
+def judge_pair(task, answer_a, answer_b, rubric, call_judge, rng=None):
+    """Returns outcome from A's perspective: 1 (A wins), 0 (tie), -1 (B wins).
+    Swaps presentation order twice and records both raw verdicts."""
+    rng = rng or random.Random(0)
+    raw = []
+    scores = []
+    for order in (0, 1):
+        if order == 0:
+            first, second = answer_a, answer_b
+            flip = 1
+        else:
+            first, second = answer_b, answer_a
+            flip = -1
+        prompt = JUDGE_TEMPLATE.format(rubric=rubric, task=task, first=first, second=second)
+        verdict = parse_verdict(call_judge(prompt))  # call_judge must return JSON text
+        raw.append(verdict)
+        if verdict == "tie":
+            scores.append(0)
+        elif verdict == "1":
+            scores.append(flip)
+        else:
+            scores.append(-flip)
+    # Average over both orders; if the judge flips with order, score becomes 0
+    avg = sum(scores) / len(scores)
+    outcome = 1 if avg > 0 else (-1 if avg < 0 else 0)
+    return {"outcome": outcome, "position_consistent": raw[0] == raw[1], "raw": raw}
+```
+
+Report the fraction of cases where the judge contradicts itself under swapping
+(position inconsistency). High inconsistency means the difference between
+answers is below the judge's resolution; a tie is more honest than a winner.
+Validate the judge against human labels on 50–100 examples and report
+agreement (raw accuracy and Cohen's kappa). For pointwise scoring, use a
+rubric with anchored levels (for example 1–5) and require a rationale before
+the score; still watch for central tendency and always inspect distributions.
+
+### 7.3 Confidence intervals, paired tests and sample size
+
+**Proportions.** For accuracy $k/n$, use the Wilson score interval rather than
+the normal approximation, especially for small $n$ or extreme results:
+
+```python
+import math
+
+def wilson_ci(k, n, z=1.96):
+    if n == 0:
+        return (float("nan"), float("nan"))
+    p = k / n
+    denom = 1 + z*z / n
+    center = (p + z*z / (2*n)) / denom
+    half = z * math.sqrt((p*(1-p) + z*z/(4*n)) / n) / denom
+    return (max(0.0, center - half), min(1.0, center + half))
+
+print(wilson_ci(70, 100))  # ~0.604, 0.781
+```
+
+**Paired comparisons.** When the same examples are evaluated by two systems,
+the outcomes are paired. Use:
+
+- **McNemar's test** for binary correctness: count $n_{10}$ (system A right,
+  B wrong) and $n_{01}$ (A wrong, B right). Under the null, $n_{10} \sim
+  \text{Binomial}(n_{10}+n_{01}, 0.5)$; use an exact binomial test for small
+  discordant counts. Only discordant pairs carry information.
+- **Paired bootstrap** for any metric (accuracy, F1, win rate): resample example
+  indices with replacement, compute the difference on each replicate, and take
+  percentiles. This handles correlated examples and works for means/ratios.
+
+```python
+import random
+from statistics import mean
+
+def paired_bootstrap_ci(a, b, reps=5000, seed=0, alpha=0.05):
+    """a, b: equal-length per-example scores (0/1 or floats)."""
+    rng = random.Random(seed)
+    n = len(a)
+    diffs = []
+    for _ in range(reps):
+        idx = [rng.randrange(n) for _ in range(n)]
+        diffs.append(mean(a[i] for i in idx) - mean(b[i] for i in idx))
+    diffs.sort()
+    lo = diffs[int((alpha/2) * reps)]
+    hi = diffs[int((1-alpha/2) * reps) - 1]
+    return {"diff": mean(a) - mean(b), "lo": lo, "hi": hi,
+            "p_approx": sum(d <= 0 for d in diffs) / reps}
+
+def mcnemar_exact(a, b):
+    n10 = sum(1 for x, y in zip(a, b) if x and not y)
+    n01 = sum(1 for x, y in zip(a, b) if not x and y)
+    n = n10 + n01
+    if n == 0:
+        return 0.0
+    # two-sided exact binomial p-value
+    p = 2 * sum(math.comb(n, k) for k in range(0, min(n10, n01)+1)) / 2**n
+    return min(1.0, p)
+```
+
+**Sample size.** To detect a difference between two proportions $p_1, p_2$ with
+significance $\alpha$ and power $1-\beta$ (equal group sizes $n$):
+
+$$
+n \approx \frac{\left(z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)} + z_{1-\beta}\sqrt{p_1(1-p_1)+p_2(1-p_2)}\right)^2}{(p_1-p_2)^2}
+$$
+
+where $\bar p = (p_1+p_2)/2$. For an unpaired rough check, using the pooled
+variance form gives $n$ per group. Example: to detect 70% vs 75% accuracy at
+$\alpha=0.05$ (two-sided) and 80% power, $n$ is on the order of 1,200–1,300
+examples per group. Even paired designs with correlated predictions rarely
+need fewer than several hundred examples to resolve a 5-point difference, and
+resolving 1–2 points requires thousands. A 50-example pilot can detect only
+large effects and should be reported with wide confidence intervals.
+
+Practical rules: report $n$, mean, 95% CI, and paired difference CI; use the
+same prompts, decoder settings, and stopping rules for both systems; predefine
+the primary metric and test; avoid running many post-hoc subgroup tests
+without correction. For open-ended tasks, report win rate with ties and
+length; a significant win rate using swapped judges is stronger than a single
+raw preference score.
+
+<a id="p5s8"></a>
+## 8. Retrieval internals
+
+Retrieval-augmented generation depends on three measured components: the
+embedding model, the index, and reranker/chunking. This section describes how
+each works internally and how to measure them separately from generation.
+
+### 8.1 How embedding models are trained
+
+Modern text embedding models are usually bi-encoders initialized from a
+Transformer. The encoder maps query $q$ and passage $d$ to vectors
+$e(q)=f(q)/\|f(q)\|$ and $e(d)=f(d)/\|f(d)\|$; relevance is cosine similarity
+$e(q)\cdot e(d)$. Training uses a contrastive (InfoNCE) objective over a batch
+of pairs, with positives and in-batch or mined hard negatives:
+
+$$
+\mathcal{L} = -\log \frac{\exp(\text{sim}(q, d^+)/\tau)}
+{\exp(\text{sim}(q, d^+)/\tau) + \sum_{j=1}^{K} \exp(\text{sim}(q, d_j^-)/\tau)}
+$$
+
+Here $\tau$ is a temperature; hard negatives (passages that are similar but not
+relevant) produce much stronger training signal than random negatives. Training
+data comes from pair supervision (title/body, question/answer, citation pairs)
+and weakly supervised web data filtered for quality. Matryoshka Representation
+Learning trains nested prefixes of the embedding (for example 1536, 1024, 512,
+256, 128 dimensions) with loss applied at multiple truncation lengths, so one
+embedding can be truncated to the dimension your index budget allows. Truncating
+a Matryoshka-trained vector usually degrades more gracefully than truncating a
+standard embedding; re-normalize after truncation.
+
+Practical implications: embedding models are domain-sensitive. A general model
+may rank lexical overlaps above semantic matches in legal, medical, or
+code data. Evaluate a candidate embedding model on your own recall@k before
+choosing dimensions; smaller dimensions reduce index memory and latency roughly
+linearly but can lose recall. Normalize vectors if using cosine/inner product
+consistently, and keep the query/passage prompts or prefixes required by the
+model's training recipe (some embedding models expect instruction prefixes).
+
+### 8.2 Search indexes: flat, HNSW, IVF-PQ
+
+- **Flat exact search** computes similarity against every vector. It is the
+  recall baseline and is fine for up to tens/hundreds of thousands of vectors
+  depending on memory and latency; no training required.
+- **HNSW (Hierarchical Navigable Small World)** builds a multi-layer proximity
+  graph. Search enters at a sparse top layer and greedily descends to a dense
+  bottom layer using a priority queue of size `ef_search`. Key parameters:
+  - `M`: maximum neighbors per node (higher = better recall, more memory).
+  - `ef_construction`: candidate list during build (higher = better graph,
+    slower build).
+  - `ef_search`: candidate list during query (higher = better recall, slower
+    query).
+  HNSW gives fast, high-recall approximate search but stores graph links in
+  addition to vectors, so memory is higher than the raw vector matrix. Deletions
+  and updates can be handled by libraries but may degrade the graph over time;
+  plan periodic rebuilds. Tune `ef_search` by measuring recall against exact
+  search on a sample while watching latency.
+- **IVF-PQ (Inverted File with Product Quantization)** first clusters vectors
+  into `nlist` coarse cells; a query searches the `nprobe` nearest cells.
+  Within each cell, product quantization splits a $d$-dimensional vector into
+  $m$ subvectors and replaces each with a codebook ID (for example 8 bits per
+  subvector). This greatly reduces memory and speeds distance computations via
+  lookup tables, but is lossy and requires a training pass for coarse centroids
+  and PQ codebooks. Parameters: `nlist`, `nprobe`, `m`, `nbits`. Higher
+  `nprobe`/`m` improves recall at higher latency/memory. IVF-PQ is best for
+  very large or memory-constrained indexes; always compare recall to a flat
+  baseline on a sample.
+
+Hybrid indexes and filtered search matter in practice: metadata filters (date,
+tenant, access control) must be applied before or within retrieval so the top-k
+contains only permitted documents. Test filtered queries explicitly.
+
+### 8.3 Hybrid BM25 + dense retrieval and RRF
+
+Lexical retrieval (BM25) excels at exact names, identifiers, rare terms, and
+codes; dense retrieval excels at paraphrase and semantic similarity. BM25
+scores a document for query terms using term frequency saturation ($k_1$) and
+length normalization ($b$):
+
+$$
+\text{BM25}(q,d) = \sum_{t \in q} \text{IDF}(t) \cdot
+\frac{f(t,d)\,(k_1+1)}{f(t,d) + k_1\,(1-b + b\,|d|/\text{avgdl})}
+$$
+
+A simple fusion that needs no score normalization is Reciprocal Rank Fusion
+(RRF):
+
+$$
+\text{RRF}(d) = \sum_{r \in \text{rankers}} \frac{1}{k + \text{rank}_r(d)}
+$$
+
+with $k$ commonly 60 (the original paper's value), ranks starting at 1. Run
+BM25 and dense retrieval separately to depth $m$ (for example top 50 each),
+then combine by RRF and take the top $k$ for reranking or generation. RRF is
+robust because it uses ranks rather than incomparable score scales. Alternative
+weighted score fusion requires calibrating BM25 and cosine scores on a dev set.
+Evaluate each retriever and the fusion on recall@k and downstream answer
+quality; hybrid gains are task-dependent (identifier-heavy queries benefit
+most).
+
+### 8.4 Rerankers: cross-encoders and ColBERT
+
+- **Cross-encoder:** concatenates query and document and encodes them jointly
+  through a Transformer, outputting a relevance score. It is much more accurate
+  than a bi-encoder because attention is computed over query-document pairs,
+  but it costs a forward pass per candidate and cannot pre-index documents.
+  Typical pipeline: retrieve top 50–100 with BM25/dense, rerank with a
+  cross-encoder, keep top 5–10 for the prompt. Measure the reranker's lift on
+  recall@k and final answer accuracy; for small local models the latency of a
+  cross-encoder can dominate.
+- **ColBERT / late interaction:** encode query and document separately into
+  token-level vectors, then score by MaxSim: for each query token, take the
+  maximum dot product with any document token and sum over query tokens.
+  Documents can be pre-encoded, preserving much of cross-encoder accuracy with
+  lower online cost, at the price of much larger index storage (one vector per
+  token, compressed with residual quantization in some implementations).
+  Useful when you need reranking quality at scale and can afford the storage.
+
+A two-stage retrieve-then-rerank pipeline is standard: use cheap recall-oriented
+retrieval to get candidates, then a cross-encoder/LLM reranker for precision.
+Evaluate each stage separately and end-to-end with the generator; a better
+reranker can hurt end-to-end if it drops a relevant passage that the generator
+needed for evidence.
+
+### 8.5 Chunking and retrieval metrics
+
+Chunking determines the retrieval units:
+
+- **Fixed-size chunks** (for example 256–512 tokens with 10%–20% overlap) are
+  simple and work with uniform text; overlap reduces boundary loss at the cost
+  of duplicates.
+- **Recursive/semantic chunking** splits on headings, paragraphs, sentences, or
+  embedding-shift boundaries; better for structured documents but less
+  predictable in size. Keep headings/tables/captions attached to their content.
+- **Parent-child retrieval:** index small child chunks for matching, but return
+  the larger parent section to the generator. This decouples retrieval
+  granularity from context size.
+- **Metadata-aware chunks:** include title, section, date, and source ID with
+  each chunk; use filters at query time and cite the source path.
+
+Measure retrieval independently of generation with labeled query→relevant-chunk
+pairs:
+
+```python
+import math
+
+def recall_at_k(ranked_ids, relevant, k):
+    if not relevant:
+        return 0.0
+    return len(set(ranked_ids[:k]) & set(relevant)) / len(relevant)
+
+def mrr_at_k(ranked_ids, relevant, k=10):
+    for i, doc_id in enumerate(ranked_ids[:k], start=1):
+        if doc_id in relevant:
+            return 1.0 / i
+    return 0.0
+
+def ndcg_at_k(ranked_ids, relevance, k, gain_fn=None):
+    # relevance: dict id -> numeric grade (e.g., 0,1,2)
+    gain_fn = gain_fn or (lambda r: (2**r - 1))
+    dcg = sum(gain_fn(relevance.get(d, 0)) / math.log2(i + 2)
+              for i, d in enumerate(ranked_ids[:k]))
+    ideal = sorted(relevance.values(), reverse=True)[:k]
+    idcg = sum(gain_fn(r) / math.log2(i + 2) for i, r in enumerate(ideal))
+    return dcg / idcg if idcg > 0 else 0.0
+```
+
+Use **recall@k** (fraction of all relevant chunks retrieved in top k) when the
+task is multi-hop or needs all evidence; use **MRR** when the first relevant
+result matters; use **nDCG@k** when graded relevance or ordering matters.
+Evaluate chunking at the chunk level (is the needed passage within top-k?) and
+at the answer level (does the generator produce a correct, cited answer?).
+Tune chunk size, overlap, embedding model, and k jointly on a dev set, and keep
+a held-out test set for the final report.
+
+<a id="p5s9"></a>
+## 9. Constrained decoding
+
+Constrained decoding (structured generation) restricts the model's token
+choices at each step so the output satisfies a grammar, JSON schema, regex, or
+tool-call format. It guarantees syntax, not semantic correctness; the model can
+still produce valid JSON with wrong values.
+
+### 9.1 Logit masking and grammar compilation
+
+At decode step $t$, logits $z_t \in \mathbb{R}^{|V|}$ are computed as usual.
+A grammar state tracks the valid next tokens given the prefix; a mask $m_t$
+sets invalid entries to $-\infty$ and valid entries to 0, and sampling occurs
+from:
+
+$$
+p'(y_t = v \mid y_{<t}) = \frac{\exp((z_t(v) + m_t(v))/T)}
+{\sum_{u \in V} \exp((z_t(u) + m_t(u))/T)}
+$$
+
+For greedy decoding the maximum valid logit is selected; for sampling, the
+same temperature/top-p settings apply to the masked distribution. The hard part
+is tokenizer alignment: a token may contain several characters and cross
+grammar boundaries, so the engine must precompute, for each parser state and
+token, whether the token consumes a valid prefix and which state it leads to.
+Grammar backends compile the grammar into pushdown/FSM states and build a
+token-transition map for the exact tokenizer vocabulary. This compilation can
+dominate startup cost for large grammars; cache compiled artifacts when possible.
+
+Formats and tools:
+
+- **GBNF** (llama.cpp grammar format) defines rules with literals, character
+  classes, repetition, and references. llama.cpp accepts a grammar file or a
+  JSON schema converted by its server; the grammar is checked incrementally by
+  the sampler. Example JSON-object grammar:
+
+```gbnf
+root   ::= "{" ws "\"answer\"" ws ":" ws string ws "," ws "\"confidence\"" ws ":" ws number ws "}"
+ws     ::= [ \t\n]*
+string ::= "\"" ([^"\\] | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F]{4}))* "\""
+number ::= "0" | [1-9][0-9]* | "0." [0-9]+ | [1-9][0-9]* "." [0-9]+
+```
+
+- **Outlines** turns regex, JSON Schema, or CFG into token masks/FSMs and
+  integrates as a generation backend. A minimal example:
+
+```python
+from outlines import models, generate
+
+model = models.transformers("Qwen/Qwen2.5-1.5B-Instruct")  # or llama.cpp backend
+schema = {
+    "type": "object",
+    "properties": {
+        "answer": {"type": "string"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    },
+    "required": ["answer", "confidence"],
+    "additionalProperties": False,
+}
+generator = generate.json(model, schema)
+result = generator("Is Suva the capital of Fiji? Reply as JSON.")
+```
+
+- **XGrammar** is a grammar-compilation engine designed to be tokenizer-aware
+  and fast, used as a structured-output backend in serving frameworks (vLLM,
+  SGLang, and others). It supports JSON Schema, regex, and context-free
+  grammars and caches compiled masks. Check which backend your serving version
+  uses; features and grammar syntax differ from GBNF.
+- **Regex/JSON-mode processors** in inference servers may be simpler (for
+  example, enforce a finite-state regex for numbers or dates) but JSON-mode
+  implementations differ in whether they validate schema constraints such as
+  `minimum`, `anyOf`, or `additionalProperties: false`. Validate the parsed
+  object afterward with a real JSON Schema validator.
+
+### 9.2 Tool calls and structured outputs
+
+For tool calling, define each tool's arguments as a JSON Schema and generate
+arguments under that schema (or let the server apply the tool's schema). Keep
+enum values exact, require all fields, forbid extra fields, and bound numeric
+ranges/string lengths. Always parse and validate the generated JSON in your
+application before executing anything; a schema-valid argument can still be
+semantically wrong (wrong account, out-of-policy value). Combine with
+application-level checks, allowlists, and human confirmation for side effects.
+
+### 9.3 Effect on speed and quality
+
+- **Speed:** constrained decoding adds a mask computation per step and grammar
+  state update; simple alphabet restrictions are cheap, while complex JSON
+  schemas with many alternatives can slow per-token decoding and/or increase
+  compile time at startup. Serving engines optimize this with cached masks and
+  tokenizer-aware grammars; local scripts with generic logits processors can be
+  much slower. Benchmark both time-to-first-token and decode tokens/s with and
+  without the constraint.
+- **Quality:** hard constraints can help small models produce parseable
+  outputs, but an overly tight grammar can distort the model's preferred
+  answer or force an arbitrary valid value when the model "wanted" to refuse or
+  explain uncertainty. Give the schema room for an `"error"`/`"unknown"` field
+  or use a two-stage approach (free-form reasoning/refusal, then a constrained
+  extraction/answer phase). Compare constrained vs free generation on
+  task accuracy, not just parse rate.
+- **Truncation and token healing:** when a forced prefix ends mid-token, engines
+  handle token healing or retokenization; test models and grammars together
+  rather than assuming a grammar written for GPT-style tokenizers works with
+  SentencePiece. Whitespace and leading tokens around JSON braces are a common
+  source of empty or malformed outputs.
+- **When not to use it:** if the model rarely emits valid JSON (say <95% on
+  your dev set), first improve the prompt/template or fine-tune on structured
+  outputs; constraints are a reliability layer, not a substitute for
+  instruction following. Always validate final output with the same parser
+  used to decode; a grammar bug should fail closed, not silently accept.
+
+<a id="p5s10"></a>
+## 10. Mathematical appendix
+
+This appendix collects the formulas used throughout the document in one
+notation so that terms are comparable across sections. LaTeX-style math is
+used; it renders in GitHub-flavored Markdown and most Markdown editors.
+
+### 10.1 Notation
+
+| Symbol | Meaning |
+| --- | --- |
+| $x$ | input sequence of tokens; $y$ output/target sequence |
+| $t$ | token position; $T$ sequence length or temperature (context stated) |
+| $d$, $d_k$, $d_v$ | model dimension and attention head dimensions |
+| $L$ | number of Transformer layers; $H$ attention heads; $H_{kv}$ KV heads |
+| $N$ | number of model parameters (non-embedding when noted) |
+| $V$ | vocabulary size |
+| $\theta$ | model parameters; $\theta_0$ initial/base parameters |
+| $\pi_\theta(y\mid x)$ | policy/model probability of $y$ given $x$ |
+| $\pi_{\text{ref}}$ | reference policy (SFT or base checkpoint) |
+| $\mathbb{E}[\cdot]$ | expectation; $\odot$ elementwise product |
+
+### 10.2 Attention and the KV cache
+
+Scaled dot-product attention for one head with query matrix $Q\in\mathbb{R}^{n\times d_k}$,
+key matrix $K\in\mathbb{R}^{m\times d_k}$, and value matrix $V\in\mathbb{R}^{m\times d_v}$:
+
+$$
+\text{Attention}(Q,K,V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}} + M\right)V
+$$
+
+where $M$ is the additive causal mask ($M_{ij}=0$ for $j\le i$, $-\infty$ for
+$j>i$ in causal decoding). The $1/\sqrt{d_k}$ scaling keeps logits variance
+roughly constant as head dimension grows. Multi-head attention runs $H$ heads
+with learned projections $W_i^Q, W_i^K, W_i^V$ and combines them:
+
+$$
+\text{MHA}(X) = \text{Concat}(\text{head}_1,\ldots,\text{head}_H)\,W^O,\qquad
+\text{head}_i = \text{Attention}(XW_i^Q, XW_i^K, XW_i^V)
+$$
+
+In grouped-query attention (GQA), $H_{kv} < H$ key/value heads are shared by
+groups of query heads, reducing KV-cache size and decode memory traffic by
+$H/H_{kv}$ with small quality impact at typical ratios.
+
+**KV-cache size.** Caching keys and values for batch size $B$, sequence length
+$S$, $L$ layers, and element size $b$ bytes:
+
+$$
+\text{KV bytes} = 2 \, L \, H_{kv} \, d_k \, S \, B \, b
+$$
+
+The factor 2 is for K and V. Example: $L=32$, $H_{kv}=8$, $d_k=128$, $S=4096$,
+$B=1$, BF16 ($b=2$):
+
+$$
+2 \times 32 \times 8 \times 128 \times 4096 \times 1 \times 2 = 536{,}870{,}912
+\text{ bytes} \approx 0.5\text{ GiB}
+$$
+
+This is why long context is expensive per concurrent request and why GQA, KV
+quantization, paged caches, and prefix sharing matter.
+
+**Online softmax (FlashAttention recurrence).** Attention can be computed in
+blocks without materializing the full $n\times m$ score matrix. For one query
+row, maintain running maximum $m$, normalizer $\ell$, and unnormalized output
+accumulator $o$:
+
+$$
+\begin{aligned}
+m_{\text{new}} &= \max(m_{\text{old}}, \max_{j\in B} s_j)\\
+\ell_{\text{new}} &= \ell_{\text{old}} e^{m_{\text{old}}-m_{\text{new}}}
+  + \sum_{j\in B} e^{s_j - m_{\text{new}}}\\
+o_{\text{new}} &= o_{\text{old}} e^{m_{\text{old}}-m_{\text{new}}}
+  + \sum_{j\in B} e^{s_j - m_{\text{new}}} v_j
+\end{aligned}
+$$
+
+After all blocks, the output is $o/\ell$. The max shift keeps exponentials in
+range; the running rescale is exact, not an approximation. FlashAttention
+implements this fused in SRAM, avoiding writing scores to HBM.
+
+### 10.3 Cross-entropy, perplexity and bits per token
+
+For a target token $y_i$ with model probability $p_\theta(y_i\mid y_{<i})$:
+
+$$
+\text{CE} = -\frac{1}{N}\sum_{i=1}^{N} \log p_\theta(y_i \mid y_{<i}),
+\qquad
+\text{PPL} = \exp(\text{CE}) = \left(\prod_{i=1}^{N} p_\theta(y_i\mid y_{<i})\right)^{-1/N}
+$$
+
+Perplexity is the geometric mean inverse probability per token; lower is better
+on the same tokenizer and text. It is **not** comparable across tokenizers
+(a tokenizer that splits text into more tokens can change PPL without changing
+bits per character). Bits per token = $\text{CE}/\ln 2$; bits per byte divides
+by the text's byte length. For SFT with prompt masking, the loss averages only
+over supervised tokens ($y_i$ where label $\ne -100$), so report the token
+count used in the denominator. Top-$k$ accuracy, exact match, and task metrics
+are often more useful than PPL for instruction models; PPL is most useful for
+pretraining/continued-pretraining drift and quantization quality.
+
+### 10.4 LoRA update and parameter count
+
+For a frozen weight matrix $W_0\in\mathbb{R}^{d_{\text{out}}\times d_{\text{in}}}$,
+LoRA adds a low-rank update:
+
+$$
+h = W_0 x + \Delta W x = W_0 x + \frac{\alpha}{r} B A x
+$$
+
+where $A\in\mathbb{R}^{r\times d_{\text{in}}}$, $B\in\mathbb{R}^{d_{\text{out}}\times r}$,
+rank $r \ll \min(d_{\text{in}}, d_{\text{out}})$, and $\alpha$ is a scaling
+constant. Trainable parameters per adapted matrix:
+
+$$
+\#\text{params}_{\text{LoRA}} = r(d_{\text{in}} + d_{\text{out}})
+$$
+
+Usually $A$ is initialized with small random values and $B$ with zeros, so
+$\Delta W=0$ at initialization and training starts from the base model.
+Example: a $4096\times4096$ projection with $r=16$ has
+$16(4096+4096)=131{,}072$ trainable parameters instead of $16.7$ million.
+Setting `lora_alpha` $=\alpha$ and `lora_dropout` changes scaling and
+regularization; QLoRA adds the 4-bit NF4 quantization of $W_0$ plus paged
+optimizer states, while the adapter math is the same. Merging computes
+$W_{\text{merged}} = W_0 + (\alpha/r)BA$ in the base precision (see Sec. 3.3).
+
+### 10.5 DPO objective and implicit reward
+
+With policy $\pi_\theta$, reference $\pi_{\text{ref}}$, prompt $x$, chosen
+$y_w$, rejected $y_l$, and $\beta>0$:
+
+$$
+\mathcal{L}_{\text{DPO}}(\theta) =
+-\mathbb{E}_{(x,y_w,y_l)}\!\left[
+\log \sigma\!\left(
+\beta \left[
+\log\frac{\pi_\theta(y_w\mid x)}{\pi_{\text{ref}}(y_w\mid x)}
+-
+\log\frac{\pi_\theta(y_l\mid x)}{\pi_{\text{ref}}(y_l\mid x)}
+\right]\right)\right]
+$$
+
+The log-ratios are sums of token log-probabilities (or length-normalized
+depending on implementation; check your trainer). This loss is the Bradley–Terry
+negative log-likelihood for an implicit reward
+$r_\theta(x,y) = \beta \log\frac{\pi_\theta(y\mid x)}{\pi_{\text{ref}}(y\mid x)}$;
+the reference policy keeps the tuned model near the SFT distribution. When the
+margin is large in the correct direction, the sigmoid saturates and the
+gradient shrinks; when chosen and rejected are ranked wrongly, gradient pushes
+their log-ratio apart. Because the reward is defined on whole responses, length
+effects and reference choice strongly influence behavior (Sec. 2.5).
+
+### 10.6 PPO and GRPO objectives
+
+**PPO (clipped surrogate).** Let $r_t(\theta) = \frac{\pi_\theta(a_t\mid s_t)}
+{\pi_{\text{old}}(a_t\mid s_t)}$ and $\hat A_t$ be an advantage estimate
+(typically GAE). The clipped objective is:
+
+$$
+\mathcal{L}^{\text{CLIP}}(\theta) =
+\mathbb{E}_t\!\left[\min\!\left(r_t(\theta)\hat A_t,\;
+\text{clip}(r_t(\theta), 1-\varepsilon, 1+\varepsilon)\hat A_t\right)\right]
+$$
+
+The full PPO objective typically subtracts a value-function loss
+$c_v(\hat V_\phi(s_t)-R_t)^2$ and adds an entropy bonus; the policy ratio is
+clipped to prevent overly large updates. PPO usually needs a learned critic
+(value network), which increases memory and complexity for LLM post-training.
+
+**GRPO (Group Relative Policy Optimization).** For a prompt $q$, sample a group
+of $G$ outputs $\{o_1,\ldots,o_G\}$ from the old policy, score each with reward
+$r_i$, and compute a group-normalized advantage:
+
+$$
+\hat A_i = \frac{r_i - \operatorname{mean}(r_1,\ldots,r_G)}
+{\operatorname{std}(r_1,\ldots,r_G) + \epsilon}
+$$
+
+Then optimize a PPO-style clipped objective averaged over the group, with a KL
+penalty to the reference policy instead of a value network:
+
+$$
+\mathcal{J}_{\text{GRPO}}(\theta) =
+\mathbb{E}_{q,\{o_i\}}\!\left[
+\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}\sum_{t=1}^{|o_i|}
+\left(
+\min\!\left(\rho_{i,t}\hat A_i,\,
+\text{clip}(\rho_{i,t},1-\varepsilon,1+\varepsilon)\hat A_i\right)
+- \beta D_{\text{KL}}\!\left(\pi_\theta \,\|\, \pi_{\text{ref}}\right)
+\right)
+\right]
+$$
+
+where $\rho_{i,t} = \pi_\theta(o_{i,t}\mid q,o_{i,<t}) /
+\pi_{\text{old}}(o_{i,t}\mid q,o_{i,<t})$ and the KL is estimated per token
+(often with the low-variance $k_3$ estimator). GRPO needs no critic but
+requires multiple samples per prompt, so rollout cost scales with $G$; group
+normalization removes the need for a learned baseline but can zero out signal
+when all rewards in a group are identical. Implementations differ on token vs
+sequence normalization and on how the reference KL is estimated; compare
+configs carefully.
+
+### 10.7 Scaling laws
+
+A canonical empirical form for pretraining loss as a function of parameters
+$N$ and training tokens $D$:
+
+$$
+L(N,D) = E + \frac{A}{N^{\alpha}} + \frac{B}{D^{\beta}}
+$$
+
+where $E$ is the irreducible loss and $A,B,\alpha,\beta$ are fitted constants
+(Chinchilla-style estimates commonly cited are $\alpha\approx 0.34$,
+$\beta\approx 0.28$, but exact values depend on the study and data). Under a
+fixed compute budget $C \approx 6ND$ (FLOPs, forward+backward), these curves
+imply compute-optimal allocations where $N$ and $D$ scale roughly as powers of
+$C$, with the Chinchilla estimate of about 20 tokens per parameter at the
+compute-optimal point. These fitted exponents are approximations, not laws of
+nature. Modern small-model practice often deliberately **over-trains** beyond
+the compute-optimal token count (for example, trillions of tokens on a 1B–4B
+model) because inference cost dominates deployment; the right trade-off
+minimizes total lifetime cost, not pretraining FLOPs alone. Scaling-law
+predictions are most reliable for smooth losses within the fitted regime and
+do not capture downstream task emergence, data quality, or architecture
+changes (MoE, hybrid layers, distillation).
+
+<a id="p5s11"></a>
+## 11. GPU performance primer
+
+This section explains why LLM inference and training are limited by different
+hardware resources, how to estimate a speed ceiling before optimizing, and
+which tools to profile with. It complements Part I Sec. 27.2 and Part II §9.
+
+### 11.1 Roofline model and arithmetic intensity
+
+A kernel's performance is bounded by two ceilings:
+
+- **Memory bandwidth:** time to move bytes between HBM and compute units.
+- **Compute throughput:** peak FLOP/s of the relevant datatype (BF16, FP16,
+  INT8, FP8, ...).
+
+Define arithmetic intensity $I = \text{FLOPs performed} / \text{bytes moved}$.
+The attainable performance is bounded by:
+
+$$
+\text{Perf} \le \min\!\left(\text{Peak FLOP/s},\; I \times \text{Bandwidth}\right)
+$$
+
+The ridge point is $I_{\text{ridge}} = \text{Peak FLOP/s} / \text{Bandwidth}$
+in FLOP/byte. Kernels with $I < I_{\text{ridge}}$ are memory-bound; kernels
+with $I > I_{\text{ridge}}$ are compute-bound. Consumer GPUs have high
+bandwidth relative to their compute for low-precision inference, so many LLM
+inference kernels sit on the memory-bound side. Example (hypothetical numbers
+for illustration): 20 TFLOP/s BF16 and 256 GB/s bandwidth give
+$I_{\text{ridge}}\approx 78$ FLOP/byte. A decode step with 4-bit weights does
+about 2 FLOPs per weight element and reads about 0.5 bytes, so its intensity
+is roughly 4 FLOP/byte — far below the ridge point, hence memory-bound.
+
+### 11.2 Prefill versus decode
+
+- **Prefill** processes the prompt tokens in parallel as matrix-matrix
+  multiplications; it has high arithmetic intensity, is usually compute-bound,
+  and determines time-to-first-token. FLOPs for prefill are roughly
+  $2 N T$ for weights plus attention terms ($N$ parameters, $T$ prompt tokens),
+  with attention cost growing with $T^2$ for long prompts.
+- **Decode** generates one token per sequence per step. Each step reads all
+  active weights (and the KV cache) to perform a matrix-vector product, so at
+  small batch size it is heavily memory-bandwidth-bound. Decode FLOPs per token
+  are roughly $2N$ plus attention/MLP overheads, but the bottleneck is reading
+  weights from memory.
+- **Batching** turns multiple independent decode vectors into a matrix-matrix
+  operation, raising arithmetic intensity and amortizing weight reads. That is
+  why continuous batching and large batch sizes greatly improve serving
+  throughput; latency per request still rises with batch size. KV-cache memory
+  and attention cost limit how far batching scales, and long contexts make
+  attention more expensive.
+
+### 11.3 Worked decode-speed ceiling
+
+At batch 1, if the model weights are $M$ bytes and effective memory bandwidth
+is $B$ bytes/s, the decode rate is bounded roughly by $B/M$ tokens/s, ignoring
+KV-cache traffic and overheads:
+
+- A 4 GB quantized model (for example a 7B–8B model at ~4-bit) on a device with
+  256 GB/s effective bandwidth has a theoretical ceiling of
+  $256/4 = 64$ tokens/s per sequence.
+- A 1.8 GB 3B Q4_K_M model has a ceiling near 142 tokens/s at 256 GB/s.
+- If realized efficiency is 50%–70% due to kernel inefficiency, KV-cache
+  reads, sampling, and CPU overhead, expect roughly 30–45 tokens/s for the 4 GB
+  case and 70–100 tokens/s for the 1.8 GB case. These percentages and results
+  are illustrative; measure with your runtime and context length.
+
+This ceiling explains why quantization improves decode speed almost linearly
+with byte reduction, why longer contexts slow decoding (KV reads grow),
+and why a faster GPU with similar bandwidth but more compute may not speed up
+single-stream decode much. Conversely, prefill and large-batch serving benefit
+from more compute and better kernels.
+
+### 11.4 torch.compile
+
+`torch.compile` traces and compiles the model's Python code into fused kernels
+(via TorchInductor/Triton on CUDA), reducing launch overhead and fusing
+pointwise operations. Typical usage:
+
+```python
+import torch
+
+model = torch.compile(model, mode="reduce-overhead", dynamic=False)
+# Warm up with representative shapes before timing; first calls include compilation.
+with torch.inference_mode():
+    for _ in range(3):
+        out = model(input_ids)
+torch.cuda.synchronize()
+```
+
+- `mode="reduce-overhead"` uses CUDA graphs where possible and suits static
+  shapes; `mode="max-autotune"` trades longer compile time for tuned kernels.
+- `dynamic=True` avoids recompilation for varying sequence lengths but may
+  produce less optimized kernels; fixed/padded shapes often perform better for
+  a narrow workload.
+- Recompilation occurs when shapes, dtypes, or Python control flow change.
+  Keep batch/sequence buckets stable and log compile time separately from
+  steady-state time.
+- Compilation can fail or produce slower code on models with dynamic control
+  flow, unusual attention, or custom ops; verify numerical parity and benchmark
+  before/after.
+
+### 11.5 Triton kernels
+
+Triton lets you write GPU kernels in Python-like code. A minimal vector-add
+kernel (the same structure as fused RMSNorm, softmax, or RoPE kernels):
+
+```python
+import torch
+import triton
+import triton.language as tl
+
+@triton.jit
+def add_kernel(x_ptr, y_ptr, out_ptr, n_elements, BLOCK_SIZE: tl.constexpr):
+    pid = tl.program_id(axis=0)
+    offsets = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
+    mask = offsets < n_elements
+    x = tl.load(x_ptr + offsets, mask=mask)
+    y = tl.load(y_ptr + offsets, mask=mask)
+    tl.store(out_ptr + offsets, x + y, mask=mask)
+
+def add(x, y):
+    out = torch.empty_like(x)
+    n = x.numel()
+    grid = (triton.cdiv(n, 1024),)
+    add_kernel[grid](x, y, out, n, BLOCK_SIZE=1024)
+    return out
+```
+
+Triton is CUDA-oriented (with community backends; not on Apple GPUs). Fused
+kernels for RMSNorm/LayerNorm, rotary embeddings, softmax, and KV-cache
+updates can reduce memory traffic substantially; always compare against
+PyTorch eager/compiled and check numerical tolerances. For serious kernel
+work, study the fused attention implementations (FlashAttention-style) and
+verify with `torch.testing.assert_close` at appropriate dtype tolerances.
+
+### 11.6 CUDA graphs and profiling
+
+**CUDA graphs** capture a sequence of GPU launches and replay it with one
+launch, eliminating per-kernel CPU overhead. They work best for small models,
+low batch sizes, and static shapes where CPU launch overhead is significant.
+
+```python
+# Sketch: capture once per (batch, sequence) shape, then replay.
+static_input = torch.randint(0, tokenizer.vocab_size, (1, 64), device="cuda")
+stream = torch.cuda.Stream()
+with torch.cuda.stream(stream):
+    for _ in range(3):
+        model(static_input)  # warm up on a side stream
+torch.cuda.current_stream().wait_stream(stream)
+g = torch.cuda.CUDAGraph()
+with torch.cuda.graph(g):
+    static_output = model(static_input)
+# Later, copy new inputs into static_input and replay:
+static_input.copy_(new_tokens)
+g.replay()
+logits = static_output
+```
+
+Caveats: capture fails with CPU offload, dynamic shapes, Python-side sampling
+outside the graph, or certain custom ops; KV caches must be static or managed
+inside the graph. Use one graph per shape bucket and measure end-to-end latency,
+not just replay time.
+
+**Profiling tools:**
+
+- `torch.profiler` with `activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]`
+  gives kernel times, memory ops, and operator breakdown; inspect top kernels
+  and `torch.cuda.memory_summary()` for allocator behavior.
+- **Nsight Systems** (`nsys profile`) and **Nsight Compute** (`ncu`) provide
+  timeline and per-kernel roofline/metrics on NVIDIA GPUs; use them to see
+  whether you are bandwidth-bound, occupancy-limited, or launch-latency-bound.
+- `nvidia-smi dmon` or `nvidia-smi --query-gpu=...` tracks utilization, memory,
+  temperature, and clocks; on laptops watch power/thermal throttling, which can
+  dominate long benchmark variance.
+- llama.cpp's `llama-bench` reports prompt processing and generation separately;
+  use `-r` repetitions, fixed `-c` context, and record thread count and backend
+  (CPU/CUDA/Metal) with results.
+
+### 11.7 Benchmarking protocol
+
+1. **Warm up** the model and kernels (at least 2–3 iterations; more for
+   compile time).
+2. **Synchronize** CUDA (`torch.cuda.synchronize()`) before stopping timers;
+   otherwise you measure launch time, not execution.
+3. **Separate prefill and decode**: time to first token, prefill tokens/s,
+   decode tokens/s, and total latency for a fixed output length. Report p50 and
+   p95 over at least 5 runs (30+ for noisy laptop/proot environments).
+4. **Hold variables fixed**: model revision, quantization, context length,
+   batch size, thread/GPU count, sampling (greedy vs sampled), and prompt.
+5. **Measure memory** as peak allocated and reserved (`torch.cuda.max_memory_*`)
+   plus process RSS and `nvidia-smi` memory; record whether swap or shared
+   memory was used.
+6. **Record environment** (GPU, driver, CUDA, PyTorch/Triton/llama.cpp commit,
+   OS/WSL, power mode). An unlabeled number cannot be reproduced or compared.
+
+<a id="p5s12"></a>
+## 12. Inference engines compared
+
+The best engine depends on hardware, model format, concurrency, adapter needs,
+and how much operational complexity you accept. The table is qualitative; exact
+quantization-format and LoRA support changes quickly, so verify against the
+version you install.
+
+| Engine | Main model formats | Hardware | LoRA / adapters | Batching & serving | Best for | Caveats |
+| --- | --- | --- | --- | --- | --- | --- |
+| **llama.cpp** (`llama-server`, `llama-cli`, `llama-bench`) | GGUF (k-quants, i-quants, Q8, BF16/F16) | CPU, NVIDIA CUDA, AMD, Metal, Vulkan; hybrid CPU+GPU offload | LoRA adapters via CLI/server options (check version); multiple adapters possible | OpenAI-compatible server, parallel slots/continuous batching in recent versions | Local/edge, CPU-only, Apple/Android, GGUF ecosystem, quick experiments | Not a max-throughput datacenter server; tuning threads/offload matters; features vary by build |
+| **Ollama** | GGUF (wraps llama.cpp runtime) | CPU/GPU as supported by its llama.cpp backend | Adapters supported in newer versions via Modelfile (verify) | Simple local API, model pull/manage, limited concurrency controls | Developer prototyping, desktop apps, easy model management | Less control over low-level engine settings; not aimed at high-throughput multi-tenant serving |
+| **vLLM** | HF safetensors, AWQ, GPTQ, FP8, some GGUF; many quant backends | NVIDIA CUDA (and other accelerators via plugins) | Multi-LoRA serving support (adapter management, per-request selection) | PagedAttention, continuous batching, high-throughput OpenAI-compatible server, tensor parallel | GPU serving, multi-user APIs, production throughput with standard HF models | GPU-centric; config/model support depends on version; can be heavy for single-user laptop use |
+| **SGLang** | HF safetensors, quantized formats via kernels | NVIDIA GPUs (and supported accelerators) | LoRA support in recent versions; verify | RadixAttention prefix caching, continuous batching, structured-output support, OpenAI-compatible API | High-throughput serving with shared prefixes (agents, RAG, multi-turn), structured decoding | Smaller ecosystem than vLLM; feature support varies by release; GPU required |
+| **TensorRT-LLM** | NVIDIA TensorRT engines built from HF checkpoints; FP8/INT4/INT8 | NVIDIA GPUs (architecture/version-specific) | LoRA support via engine/config in supported versions | In-flight batching, paged KV, optimized kernels, high throughput/latency on NVIDIA | Maximum performance on supported NVIDIA GPUs in production | Engine build per GPU/driver/library version; less portable; build complexity |
+| **ExLlamaV2** (EXL2) | EXL2 quantized models (and some HF), optimized kernels | NVIDIA consumer GPUs (CUDA) | Limited/varies; focus is single-model speed | Lightweight local API/server examples; not a full multi-tenant serving stack | Single-user low-latency chat on consumer NVIDIA GPUs with EXL2 | Format/ecosystem narrower; multi-user serving and adapter management not its main focus |
+| **MLX / MLX-LM** | MLX-converted weights, quantized (4/8-bit and others) | Apple silicon (unified memory) | LoRA training/fine-tuning and adapter loading supported in MLX-LM | Local generation server, quantized inference; less enterprise batching | macOS/iOS local inference, Apple silicon efficiency, on-device experimentation | Apple-only; ecosystem narrower than CUDA; batching/engines less mature than vLLM/SGLang |
+
+Practical selection:
+
+- **One user, CPU or mixed hardware, GGUF:** llama.cpp; Ollama for convenience
+  and model management.
+- **One user, NVIDIA consumer GPU, fastest single-stream decode:** ExLlamaV2
+  (EXL2) or llama.cpp CUDA; both are simple and memory-efficient.
+- **Many concurrent users on NVIDIA GPUs:** vLLM or SGLang; choose vLLM for
+  broad model/quantization ecosystem, SGLang for prefix-heavy workloads and
+  strong structured-output/agent serving. Benchmark both on your prompts.
+- **Maximum NVIDIA-only production throughput with a known model/GPU:** 
+  TensorRT-LLM if you can own engine builds and versioning.
+- **Apple silicon:** MLX/MLX-LM; llama.cpp with Metal is also strong and has
+  broader GGUF tooling.
+
+Always measure with realistic prompt/output lengths and concurrency. An engine
+that wins on single-request tokens/s may lose on concurrent throughput or
+time-to-first-token, and adapter support or structured-output behavior can
+decide the choice more than raw speed.
+
+<a id="p5s13"></a>
+## 13. Quantization formats and quantization-aware training
+
+Quantization reduces the number of bits used to store (and sometimes compute)
+weights/activations. The right format depends on: where the model runs (CPU,
+consumer GPU, datacenter GPU), whether you need training or only inference,
+whether you can run calibration data, and which engine supports the format.
+No format is universally "best"; evaluate accuracy on your task and measure
+speed/memory on your hardware.
+
+### 13.1 Format and method matrix
+
+bit-widths below are nominal; effective bits/weight include scales, zeros,
+and metadata and vary by tensor mix and configuration.
+
+| Method / format | Typical bits | Calibration | Where it runs | Accuracy notes | Speed / memory notes |
+| --- | --- | --- | --- | --- | --- |
+| **GGUF Q8_0** | ~8.5 bpw | None | llama.cpp: CPU, CUDA, Metal, etc. | Very close to BF16/FP16 for most models | ~2× smaller than BF16; near-lossless baseline |
+| **GGUF Q6_K / Q5_K_M** | ~6.6 / ~5.7 bpw | None | llama.cpp | Small degradation, generally safe | Good quality/size middle ground |
+| **GGUF Q4_K_M** | ~4.8 bpw | None (imatrix optional) | llama.cpp | Usually close to original on many tasks; sensitive tasks may degrade | Popular 4-bit default; ~3.5–4× smaller than BF16 |
+| **GGUF Q3_K_M / Q2_K** | ~3.9 / ~2.6 bpw | imatrix recommended/important | llama.cpp | Noticeable degradation, especially small models; test task-specific | Aggressive memory savings; slower per quality unit if retries needed |
+| **GGUF IQ4_XS / IQ3 / IQ2 / IQ1** | ~4.25 / ~3.1 / ~2.1 / ~1.6 bpw | Importance matrix (imatrix) effectively required at low bits | llama.cpp | i-quants can beat k-quants at same size with good imatrix; low-bit IQ degrades quickly | Best size/quality trade with imatrix; calibration workload-sensitive |
+| **GPTQ** | 8/4/3-bit groupwise (often group size 128) | Yes (calibration text) | GPU (ExLlama, vLLM, etc.) | 4-bit often strong; 3-bit and below more sensitive; depends on calibration/group size | Fast GPU inference; memory roughly bits/8 plus overhead |
+| **AWQ** | 4-bit (and 8-bit variants) weight-only, activation-aware scaling | Yes (calibration) | GPU (vLLM and others) | Often good at 4-bit; preserves salient channels | Fast 4-bit GPU serving; requires supported kernels |
+| **EXL2** | Mixed 2–8 bpw per layer (e.g., 4.0–6.0 bpw) | Yes (calibration dataset) | NVIDIA consumer GPUs via ExLlamaV2 | Quality depends on bpw and calibration; flexible size targets | Fast single-user GPU inference; format-specific |
+| **HQQ** | 4/3/2-bit (half-quadratic) | Calibration-free or minimal | GPU/CPU kernels vary | Calibration-free is convenient; low-bit accuracy depends on model | Fast quantization time; kernel support varies by library |
+| **bitsandbytes NF4 / FP4** | 4-bit (double quant optional) + BF16 compute | None (data-free) | NVIDIA GPUs (training/inference) | Designed for QLoRA training; inference dequantizes to compute dtype | Key for 8 GB QLoRA; not a throughput-optimized serving format |
+| **bitsandbytes / LLM.int8()** | 8-bit weights/activations | None for LLM.int8() | NVIDIA GPUs | Close to FP16 for moderate sizes | Useful compatibility baseline; slower than optimized FP16 kernels sometimes |
+| **FP8 (E4M3/E5M2)** | 8-bit floating point | Scaling factors (static/dynamic) | Hopper/Blackwell and supported newer GPUs/tools | Often near-BF16 at 8-bit; sensitive operations may need higher precision | High throughput on supported tensor cores; not available on all GPUs |
+| **INT8 smooth-quant (e.g., SmoothQuant-style)** | 8-bit weights and activations | Yes (scales) | GPU serving stacks | Usually near-lossless at 8-bit for many models | Faster INT8 kernels on supporting GPUs |
+| **QAT (quantization-aware training)** | Target format (4/8-bit, etc.) | Learned/fake-quant during training | Training loop + export kernels | Highest potential at low bits because the model adapts; needs training budget | More expensive than PTQ; export path must match serving kernels |
+
+**Important cautions:**
+
+- A lower bpw file is not automatically faster if kernels are unoptimized or
+  dequantization overhead dominates. Measure with your engine and hardware.
+- Calibration data distribution matters for GPTQ/AWQ/EXL2 and imatrix-created
+  i-quants: calibrate on text resembling your deployment workload, and never on
+  your evaluation set (use a separate corpus, e.g., generic or domain text
+  without test answers). Keep calibration prompts/responses out of eval.
+- Compare formats at similar **effective** bits/weight and with the same
+  evaluation protocol (greedy vs sampled, same chat template, enough examples
+  and CIs from Sec. 7). Perplexity on WikiText-style text can miss
+  instruction-following or structured-output regressions.
+- Don't stack quantizations (e.g., AWQ on top of an already 4-bit GGUF) or
+  requantize a quantized file; start from BF16/FP16 master each time.
+- Small models (≤3B) are often **more** sensitive to 3-bit and below than large
+  models because there is less redundancy; Q4_K_M/Q5_K_M or AWQ/GPTQ 4-bit is
+  usually the sensible floor for deployment.
+- Check license, revision, and tokenizer compatibility of any pre-quantized
+  download; verify the file hash matches the source and test a few prompts.
+
+### 13.2 Quantization-aware training (QAT)
+
+Post-training quantization (PTQ) quantizes a trained model; QAT simulates
+quantization during training so weights adapt to rounding and clipping noise.
+A standard fake-quant forward pass for a weight $w$ with scale $s$ and
+zero-point $z$:
+
+$$
+w_q = \operatorname{clamp}\!\left(\operatorname{round}\!\left(\frac{w}{s}\right) + z,\; q_{\min},\; q_{\max}\right),
+\qquad
+\hat w = s\,(w_q - z)
+$$
+
+During the backward pass, straight-through estimation (STE) passes gradients
+as if rounding were identity:
+
+$$
+\frac{\partial \mathcal{L}}{\partial w} \approx
+\frac{\partial \mathcal{L}}{\partial \hat w}
+\quad\text{(via STE)}
+$$
+
+with gradients to scale/zero-point if they are learned (e.g., LSQ) or stop-grad
+for fixed observer-based scales. QAT usually starts from a pretrained model,
+inserts fake-quant observers at chosen layers (weights and sometimes
+activations), trains briefly (often a small fraction of pretraining/SFT tokens,
+sometimes with distillation from the BF16 model), and exports with matching
+integer/fake-quant kernels. Per-channel scales, clipping ranges, and whether
+activations are quantized determine quality.
+
+When to use QAT: you need 4-bit or lower with tighter accuracy than PTQ methods
+provide, you control the serving kernels/compatibility, or you are quantizing a
+small model where PTQ degrades badly. When not to: you just need 8-bit or
+Q4_K_M-class inference for a standard architecture, where PTQ is fast and
+usually sufficient; QAT adds training complexity, calibration/eval work, and
+deployment format alignment. QLoRA is **not** QAT: the 4-bit base weights stay
+quantized and frozen while LoRA adapters are trained in higher precision; the
+base quantization is not adapted by the adapter. True QAT updates (at least
+some) base weights through fake quantization.
+
+### 13.3 Choosing a format in practice
+
+- **CPU / mixed devices / broad portability:** GGUF. Start with Q4_K_M or
+  Q5_K_M; use Q8_0 when memory allows; use i-quants with an imatrix only when
+  you need smaller files and can validate quality.
+- **NVIDIA GPU serving with vLLM/SGLang:** AWQ/GPTQ 4-bit or FP8 on supported
+  GPUs; measure against BF16 on your eval. Use bitsandbytes NF4/FP8 for
+  quick experiments, not necessarily max throughput.
+- **Single user, consumer NVIDIA GPU:** ExLlamaV2 EXL2 or llama.cpp CUDA with a
+  GGUF k-quant; choose by available memory, quality on your eval, and engine
+  features (grammar/tooling).
+- **Training on 8 GB:** QLoRA with NF4 double quant and paged optimizer (Sec. 1);
+  merge into BF16 before quantizing for deployment (Sec. 3.3).
+- **Strict quality requirements at low bits:** evaluate QAT or a higher-bit
+  format; do not assume 2–3-bit quants preserve small-model capability.
+
+<a id="p5s14"></a>
+## 14. Interpretability exercises on a small model
+
+Mechanistic interpretability tools work best on small open models with accessible
+internals (for example GPT-2 small, Pythia 160M/1B, Qwen2.5-0.5B, or similar
+architectures supported by the library). The exercises below are intended as
+diagnostics and learning tools, not as proof of how a production model behaves.
+Library APIs change quickly; verify method names against your installed
+TransformerLens/SAELens versions.
+
+```bash
+python -m pip install transformer_lens saelens
+```
+
+### 14.1 Logit lens
+
+The logit lens projects an intermediate residual stream through the final layer
+norm and unembedding matrix to see which tokens each layer is "leaning toward"
+at a given position. It is approximate because intermediate residual states
+are not necessarily written in the final-layer basis, but it is a useful first
+look at layer-wise prediction dynamics.
+
+```python
+import torch
+from transformer_lens import HookedTransformer
+
+model = HookedTransformer.from_pretrained("gpt2-small", device="cpu")
+model.eval()
+prompt = "The capital of Fiji is"
+tokens = model.to_tokens(prompt)
+logits, cache = model.run_with_cache(tokens)
+
+with torch.no_grad():
+    for layer in range(model.cfg.n_layers):
+        resid = cache["resid_post", layer][0, -1]        # final token, [d_model]
+        normed = model.ln_final(resid)
+        layer_logits = model.unembed(normed)
+        probs = torch.softmax(layer_logits, dim=-1)
+        top = torch.topk(probs, k=5)
+        words = [model.to_string(idx) for idx in top.indices]
+        print(layer, [(w, round(float(p), 3)) for w, p in zip(words, top.values)])
+```
+
+Exercise: run on factual prompts ("The capital of Fiji is", "Water freezes at
+a temperature of") and on prompts where the answer requires multiple steps.
+Observe how the top token changes with layer. Compare the final-layer top
+token with the model's sampled answer. If an early layer already ranks the
+correct answer but the final layer does not, inspect attention/MLP contributions
+at later layers. Do not overinterpret single prompts: logit lens is sensitive
+to tokenization, prompt format, and the model's residual normalization.
+
+### 14.2 Activation patching (causal tracing)
+
+Activation patching tests which internal components carry information needed
+for a behavior. Use a **clean** prompt with a known answer (for example, "When
+Mary and John went to the store, John gave a drink to ___" → "Mary") and a
+**corrupted** prompt where the answer changes (swap or change the subject
+name). Run both, cache clean activations, then patch an activation at a chosen
+layer/hook from the clean run into the corrupted run and measure how much the
+correct answer's logit difference is restored.
+
+```python
+import torch
+from transformer_lens import HookedTransformer
+
+model = HookedTransformer.from_pretrained("gpt2-small", device="cpu")
+model.eval()
+clean = "When Mary and John went to the store, John gave a drink to"
+corrupted = "When Alice and John went to the store, John gave a drink to"
+
+clean_tokens = model.to_tokens(clean)
+corr_tokens = model.to_tokens(corrupted)
+clean_logits, clean_cache = model.run_with_cache(clean_tokens)
+corr_logits = model(corr_tokens)
+
+answer_id = model.to_single_token(" Mary")
+other_id = model.to_single_token(" Alice")
+def logit_diff(logits):
+    return (logits[0, -1, answer_id] - logits[0, -1, other_id]).item()
+
+clean_diff = logit_diff(clean_logits)
+corr_diff = logit_diff(corr_logits)
+
+def patch_hook(activation, hook, clean_act, clean_pos):
+    activation[0, clean_pos, :] = clean_act[0, clean_pos, :]
+    return activation
+
+results = {}
+for layer in range(model.cfg.n_layers):
+    for hook_name in ["resid_pre", "attn_out", "mlp_out"]:
+        key = (layer, hook_name)
+        clean_act = clean_cache[key]
+        hook_point = f"blocks.{layer}.hook_{hook_name}"
+        patched = model.run_with_hooks(
+            corr_tokens,
+            fwd_hooks=[(hook_point, lambda act, hook, ca=clean_act:
+                        patch_hook(act, hook, ca, [-1]))],
+        )
+        restored = (logit_diff(patched) - corr_diff) / (clean_diff - corr_diff)
+        results[key] = restored
+
+for key, value in sorted(results.items(), key=lambda kv: -abs(kv[1]))[:10]:
+    print(key, round(value, 3))
+```
+
+Notes: patch at the final token position (`-1`) for "what comes next" tasks;
+for copying tasks, patch the source token position instead. A restoration score
+near 1 means that component carries most of the relevant signal; near 0 means
+it contributes little. Effects can be distributed, and negative restoration
+scores can indicate inhibition. Validate with several clean/corrupted pairs,
+randomized alternative answers, and check that patching a random component has
+little effect. Single-pair results are exploratory.
+
+### 14.3 Sparse autoencoders (SAEs)
+
+Sparse autoencoders decompose residual-stream activations into a sparse set of
+latent features. They can help name or inspect features associated with a
+prompt, but SAEs are imperfect: features may split concepts, be polysemantic,
+or miss information; reconstruction error is not zero.
+
+If SAELens provides a pretrained SAE for your model/layer, load it, collect
+activations for a prompt, encode them, and inspect the top-activating features
+and token positions. The exact loader API varies by version; typically you
+specify the model name, hook point (for example `blocks.5.hook_resid_post`),
+and SAE release, then call the SAE on the cached residual activations. A
+version-agnostic sketch:
+
+```python
+# from saelens.api import SAEConfig, SAE  # or load via the SAE.from_pretrained API
+# sae, cfg = SAE.from_pretrained(release=..., sae_id="blocks.5.hook_resid_post")
+# with torch.no_grad():
+#     acts = clean_cache["resid_post", 5][0]           # [seq, d_model]
+#     features = sae.encode(acts)                      # [seq, d_sae] sparse
+#     top = features.max(dim=0).values.topk(10)
+#     for idx in top.indices:
+#         print(idx.item(), sae.feature_name(idx.item()) if hasattr(sae, "feature_name") else "")
+```
+
+If no pretrained SAE exists, train one on a few million activation samples
+from a text corpus: an encoder (linear + ReLU/other) maps $d_{\text{model}}$
+residual activations to a wider sparse layer ($d_{\text{sae}}$ typically 4–32×
+larger than $d_{\text{model}}$), and a decoder reconstructs the activation.
+The loss combines reconstruction error and an L1 sparsity penalty
+$\lambda \|f\|_1$; tune $\lambda$ by observing reconstruction loss versus
+average number of active features ($L_0$). Training an SAE is more work than
+the two exercises above and should be validated on held-out activations.
+
+Interpretation cautions: causal validation (activating/steering a feature and
+checking the predicted behavior change) is stronger evidence than inspecting
+top-activating token contexts alone. Steering by adding a multiple of a
+decoder direction to the residual stream can verify function, but large
+coefficients distort the residual norm and outputs. Report effect sizes across
+a set of prompts and compare with random directions as a control.
+
+### 14.4 Suggested exercise sequence
+
+1. **Logit lens** on 10 factual prompts; record at which layer the correct
+   answer probability rises and whether the final answer changes with a
+   suffix/prompt template.
+2. **Activation patching** on a subject-verb or name-swap task; compare
+   attention vs MLP outputs and residual stream at each layer. Repeat with
+   three clean/corrupt pairs to see stability.
+3. **SAE exploration** on one layer with a pretrained SAE if available; find two
+   interpretable features and test steering on 5 prompts, comparing against
+   random direction controls.
+4. **Write up limitations** alongside findings: small sample, model-specific
+   tokenizer, SAE coverage, and difference between open small models and
+   frontier mixtures-of-experts. This keeps interpretability results honest.
+
+<a id="p5s15"></a>
+## 15. Diagrams
+
+The document previously contained four Mermaid diagrams. These add the core
+conceptual maps referenced throughout the text. Mermaid renders in GitHub
+Markdown; the diagrams are simplified and omit implementation-specific details
+such as tensor parallelism, kernel fusion, and exact tensor shapes.
+
+### 15.1 Transformer block (decoder-only)
+
+```mermaid
+flowchart TB
+    X["Token IDs"] --> EMB["Embedding lookup"]
+    EMB --> H["Hidden state (residual stream)"]
+    H --> N1["Norm (RMSNorm/LayerNorm)"]
+    N1 --> QKV["Q, K, V projections<br/>RoPE on Q/K; GQA repeats KV"]
+    QKV --> ATT["Causal scaled dot-product attention<br/>KV cache at inference"]
+    ATT --> PROJ["Output projection"]
+    PROJ --> R1["Add residual"]
+    H --> R1
+    R1 --> N2["Norm"]
+    N2 --> MLP["Feed-forward:<br/>up/gate -> activation -> down"]
+    MLP --> R2["Add residual"]
+    R1 --> R2
+    R2 --> NEXT["Next block<br/>(repeat L layers)"]
+    NEXT --> LN["Final norm"]
+    LN --> HEAD["LM head (often tied to embeddings)"]
+    HEAD --> LOGITS["Logits -> sampling / constraints"]
+```
+
+### 15.2 Training pipeline
+
+```mermaid
+flowchart LR
+    A["Data sources<br/>web, books, code, domain"] --> B["Clean, filter, deduplicate"]
+    B --> C["Decontaminate vs eval sets<br/>split train/validation"]
+    C --> D["Tokenizer<br/>(optional vocabulary extension)"]
+    D --> E["Base pretraining<br/>next-token prediction"]
+    E --> F["Continued pretraining<br/>(domain/replay mix)"]
+    F --> G["Supervised fine-tuning<br/>(SFT / LoRA / QLoRA)"]
+    G --> H["Preference tuning / RL<br/>(DPO, ORPO, KTO, GRPO)"]
+    H --> I["Evaluation and red-team<br/>task + regression + safety"]
+    I --> J{"Meets target?"}
+    J -->|"No"| K["Diagnose: data, prompt,<br/>model, decoding"]
+    K --> G
+    J -->|"Yes"| L["Merge, quantize, export<br/>(BF16 master -> GGUF/AWQ)"]
+    L --> M["Deploy and monitor<br/>drift, cost, quality"]
+```
+
+### 15.3 Serving stack
+
+```mermaid
+flowchart TB
+    C["Clients / apps / agents"] --> GW["API gateway<br/>auth, rate limits, logging"]
+    GW --> RT["Router<br/>model selection, tenant policy"]
+    RT --> BAT["Scheduler / batcher<br/>continuous batching, priorities"]
+    BAT --> ENG["Inference engine<br/>vLLM, SGLang, llama.cpp, TensorRT-LLM"]
+    ENG --> MEM["Memory manager<br/>paged KV cache, prefix cache"]
+    ENG --> KER["Kernels / backend<br/>GPU, CPU, Metal; quantized GEMM/attention"]
+    ENG --> DEC["Decoding controls<br/>sampling, logit masks/grammars, stop rules"]
+    DEC --> OUT["Streamed responses"]
+    ENG --> OBS["Observability<br/>tokens/s, TTFT, p50/p95, errors, GPU memory"]
+    OUT --> C
+```
+
+### 15.4 Retrieval-augmented generation (RAG)
+
+```mermaid
+flowchart LR
+    subgraph Ingest["Offline ingest"]
+        DOC["Documents / files"] --> CH["Chunking<br/>size, overlap, metadata"]
+        CH --> EMB["Embedding model"]
+        EMB --> VEC["Dense vector index<br/>HNSW / IVF-PQ"]
+        CH --> BM["BM25 / lexical index"]
+    end
+
+    Q["User query"] --> QE["Query embedding"]
+    QE --> VEC
+    Q --> BM
+    VEC --> FUSE["Hybrid fusion<br/>RRF or calibrated scores"]
+    BM --> FUSE
+    FUSE --> RER["Cross-encoder or ColBERT reranker"]
+    RER --> CTX["Top-k context assembly<br/>cited source spans"]
+    CTX --> LLM["Generator (local or API)"]
+    LLM --> ANS["Answer with citations"]
+    ANS --> VAL["Validate claims / citations"]
+    VAL --> OUT["Response + sources"]
+    VAL --> LOG["Log retrieval IDs, scores,<br/>latency, failures"]
+```
+
+### 15.5 Agent loop with tools and guardrails
+
+```mermaid
+flowchart TB
+    U["Task / user request"] --> POL["Policy / LLM<br/>(context, memory, instructions)"]
+    POL --> DEC{"Next action?"}
+    DEC -->|"Tool call"| SCHEMA["Validate JSON args<br/>against strict tool schema"]
+    SCHEMA --> OK{"Valid?"}
+    OK -->|"No"| RETRY["Return validation error<br/>to model (bounded retries)"]
+    RETRY --> POL
+    OK -->|"Yes"| GUARD{"Guardrail / approval<br/>needed for side effect?"}
+    GUARD -->|"Needs approval"| HITL["Human confirmation<br/>or policy check"]
+    HITL -->|"Denied"| OBS["Record denied action in trace"]
+    HITL -->|"Approved"| RUN
+    GUARD -->|"Allowed / read-only"| RUN["Execute tool<br/>sandbox / MCP server / API"]
+    RUN --> OBS["Append result to context<br/>and log trace record"]
+    OBS --> STOP{"Stop condition?<br/>answer, step limit, budget"}
+    STOP -->|"No"| POL
+    DEC -->|"Final answer"| ANS["Return answer with citations/artifacts"]
+    STOP -->|"Budget/limit hit"| FAIL["Return partial result<br/>or explicit failure"]
+    ANS --> TRACE["Persist trace + metrics"]
+    FAIL --> TRACE
+    TRACE --> EVAL["Evaluation / replay<br/>success rate, cost, latency"]
+```
+
+These diagrams are conceptual; for exact serving internals see Part I Sec. 27.2,
+and for agent implementation patterns see Part III Part 2A.
