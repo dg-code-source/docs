@@ -109,6 +109,14 @@ targets (0 missing), 25 tables, 0 errors.
   SPIFFE/SLSA/C2PA, and the EU AI Act GPAI Code of Practice three-chapter breakdown).
 - Added `--check-sync` to `verify_handbook.py`, executable smoke tests in
   `test_handbook_snippets.py`, and CI verification in `.github/workflows/verify.yml`.
+- Added a follow-up AI-methods pass covering `FlexAttention`, `Marlin`,
+  batch-invariant deterministic kernels, `Ultra Ethernet`, `Mamba-3` / `RWKV-7` /
+  `xLSTM` / `RetNet`, `Muon` / `SOAP` / `AdEMAMix` / `Prodigy` / `AlphaEvolve`,
+  `Late Chunking` / `BM25S`, `FineMath` / `MegaMath` / `The Stack v2` /
+  `OpenThoughts` / `Tülu 3`, `BatchTopK` / `Matryoshka SAEs` / attribution
+  graphs, `Deferred Tool Loading` / `PTC` / `Playwright MCP` / `Stagehand` /
+  `Firecracker` / `gVisor` / `Kata Containers` / `E2B`, and `AI Control` /
+  `Trusted Monitoring` / `GCG` / `AutoDAN` / `Crescendo`.
 
 ```bash
 python3 verify_handbook.py --check-sync llm-2026-complete.md llm-extended-handbook.md llm-news-2026.md

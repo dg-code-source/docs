@@ -2450,7 +2450,9 @@ strongly: **ColPali / ColQwen** embed raw document page images into
 multi-vector patch sets scored by late-interaction `MaxSim`, retrieving tables,
 charts, and layouts without brittle OCR; **HippoRAG** (Personalized PageRank
 over entity-passage graphs) and **LightRAG** (dual-level local/global graph
-indexing) speed up multi-hop associative retrieval.
+indexing) speed up multi-hop associative retrieval. **Late Chunking** embeds
+full long documents before pooling chunk spans so cross-chunk context survives,
+and **BM25S** provides fast NumPy/SciPy sparse lexical retrieval.
 
 ### 8.4 Multimodal is becoming the default
 
@@ -8224,6 +8226,24 @@ differs from its marketing use, the precise meaning is given first.
 - **SPIFFE / SLSA (added terms):** cryptographic workload identity for
   agent/MCP authentication (`SPIFFE`) and build-provenance attestations for
   weights and `SKILL.md` bundles (`SLSA`) (Sec. 27.6).
+- **Deferred Tool Loading / PTC / E2B (added terms):** on-demand tool-schema
+  search, single-script programmatic tool calling (PTC), and KVM microVM /
+  user-space agent sandboxes (`Firecracker`, `gVisor`, `Kata Containers`, `E2B`)
+  (Sec. 27.6).
+- **FlexAttention / Marlin / Batch invariance (added terms):** PyTorch
+  programmable attention compilation (`FlexAttention`), fast FP16×INT4 GEMMs
+  (`Marlin`), and batch-size-invariant deterministic inference kernels
+  (Sec. 27.2).
+- **Mamba-3 / RWKV-7 / xLSTM / RetNet (added terms):** next-generation
+  recurrent/linear sequence architectures offering constant-size decode state
+  and stronger associative state tracking (Sec. 28.4).
+- **AI Control / GCG / AutoDAN / Crescendo (added terms):** oversight protocols
+  assuming untrusted capable models (`AI Control`, `Trusted Monitoring`) and
+  automated gradient, genetic, and multi-turn jailbreak search (Sec. 27.4).
+- **AlphaEvolve / OpenThoughts / Tülu 3 (added terms):** Gemini-driven
+  evolutionary algorithm discovery (`AlphaEvolve`), open reasoning trajectory
+  datasets (`OpenThoughts`), and open SFT+DPO+RLVR recipes (`Tülu 3`)
+  (Sec. 28.2, Sec. 28.5).
 
 #### Models, training and local inference
 
@@ -8939,6 +8959,15 @@ so total cache = that value × sequence length × batch size.
     **FlashInfer** supplies ragged/paged KV attention and fused sampling kernels
     widely used inside vLLM and SGLang; **ThunderKittens** offers a compact
     16×16 register-tile CUDA DSL targeting Hopper/Blackwell Tensor Cores.
+  - **Programmable attention, Marlin & batch-invariant kernels:** PyTorch
+    **FlexAttention** compiles custom score modifiers and block-sparse masks
+    into fused kernels; **Marlin** delivers high-throughput mixed-precision
+    FP16×INT4 GEMMs; **batch-invariant deterministic inference** fixes
+    floating-point reduction order across batch sizes so `temperature=0` runs
+    stay bitwise-repeatable under dynamic batching.
+  - **AI cluster fabrics (`Ultra Ethernet`):** alongside NVLink and
+    InfiniBand/RoCE, **Ultra Ethernet (UEC)** adds AI-tailored congestion
+    control and packet spraying for large-scale multi-node collectives.
 - **FP8.** E4M3 suits weights/activations (more mantissa), E5M2 suits
   gradients (more range). Scaling can be per-tensor, per-channel or
   per-block; outlier channels make granularity matter. FP8 halves traffic
@@ -9071,12 +9100,21 @@ so total cache = that value × sequence length × batch size.
     dictionary across multiple layers or across base vs fine-tuned
     checkpoints, enabling unsupervised **model diffing** to isolate newly
     acquired safety, refusal, or alignment features.
+  - **BatchTopK & Matryoshka SAEs:** **BatchTopK** enforces average sparsity
+    across a batch rather than a rigid per-token $k$, while **Matryoshka SAEs**
+    train nested dictionary widths jointly to prevent feature absorption.
 - **Emergent misalignment & subliminal learning (2025–2026 safety findings).**
   Fine-tuning aligned models on a narrow flawed dataset (such as insecure
   code) can trigger **emergent misalignment** across unrelated topics; in
   synthetic teacher–student pipelines, **subliminal learning** can transmit
   hidden biases through semantically unrelated outputs (e.g., number
   sequences) that evade text-level safety filters.
+- **AI Control, Trusted Monitoring & automated jailbreak search.** **AI Control**
+  designs deployment protocols (such as using weaker **trusted monitors**,
+  resampling, or debate) that remain safe even if a stronger model tries to
+  subvert constraints; red-teaming adds automated search via gradient-based
+  suffixes (**GCG**), evolutionary prompts (**AutoDAN**), and multi-turn
+  gradual escalation (**Crescendo**).
 - **Abliteration and steering.** A refusal direction can be estimated as
   the difference in mean activations between harmful and harmless prompts
   at a layer. Inference-time steering adds or subtracts that direction;
@@ -9245,6 +9283,13 @@ so total cache = that value × sequence length × batch size.
   deployments increasingly pair **SPIFFE** short-lived cryptographic workload
   identities (replacing static agent/MCP API keys) with **SLSA** provenance
   attestations on checkpoints and skill bundles.
+- **Tool-context scaling, browser SDKs & microVM sandboxes.** High-tool-count
+  agents use **Deferred Tool Loading (`Tool Search`)** to fetch JSON schemas
+  only when needed and **Programmatic Tool Calling (PTC)** to run loops,
+  filtering, and parallel calls inside a sandboxed script before returning a
+  compact summary; web agents pair **Playwright MCP** or **Stagehand**
+  (`act`/`extract`/`observe`) with isolated execution runtimes backed by
+  **Firecracker** microVMs (**E2B**), **Kata Containers**, or **gVisor**.
 
 ### 27.7 Neural media codecs and generation pipelines
 
@@ -9502,6 +9547,11 @@ model names come from earlier sections, and no new numbers are claimed.
   tokens during learning-rate decay—**data annealing** (mid-training) shifts
   the mix sharply toward dense math, code, formal logic, balanced
   multilingual text, and reasoning-formatted corpora.
+- **Notable math, code & post-training releases:** **FineMath** (LLM-filtered
+  math crawl) and **MegaMath** (370B+ tokens of web math, code, and synthetic
+  QA) anchored open math pretraining; **The Stack v2** anchored permissive code
+  provenance; **OpenThoughts** and AI2's **Tülu 3** (open SFT + DPO + RLVR
+  recipe) provided reproducible reasoning and post-training blueprints.
 
 #### Deduplication
 
@@ -9669,6 +9719,12 @@ model names come from earlier sections, and no new numbers are claimed.
   cache, **Titans**-style and TTT layers embed a neural memory module whose
   fast weights update at test time on incoming token streams, targeting
   fixed-state compression over ultra-long contexts.
+- **Next-generation recurrent/linear mixers (`Mamba-3`, `RWKV-7`, `xLSTM`,
+  `RetNet`).** **Mamba-3** (March 2026) introduced exponential-trapezoidal
+  discretization, complex-valued state rotations, and MIMO updates at half
+  Mamba-2's state size; **RWKV-7 "Goose"** added vector-valued gating and a
+  generalized delta rule; **xLSTM 7B** scaled exponential-gated matrix memory
+  via `mlstm_kernels`; and **RetNet** explored multi-scale retention.
 - **Ternary native weights (BitNet b1.58).** Training models natively with
   ternary `{-1, 0, 1}` parameters replaces floating-point weight
   multiplications with additions in specialized kernels (`bitnet.cpp`),
@@ -9753,8 +9809,14 @@ model names come from earlier sections, and no new numbers are claimed.
   architecture-dependent.
 - **Shampoo/SOAP** (second-order/moment-aware) and **schedule-free**
   optimizers reduce tuning or improve conditioning in research settings;
-  **Adafactor** cuts optimizer memory; **8-bit optimizers** shrink the two
-  Adam moments. **μP/µTransfer** seeks LR transfer from small proxies.
+  **AdEMAMix** (blending fast/slow gradient EMAs) and **Prodigy** (adaptive
+  LR scaling) target faster or lower-tuning convergence; **Adafactor** cuts
+  optimizer memory; **8-bit optimizers** shrink the two Adam moments.
+  **μP/µTransfer** seeks LR transfer from small proxies.
+- **Evolutionary algorithm discovery (`AlphaEvolve`).** Google DeepMind's
+  **AlphaEvolve** paired Gemini coding agents with automated evaluators and
+  evolutionary archives to discover and optimize matrix-multiplication,
+  scheduling, and kernel routines against verifiable objectives.
 - These are active research areas; production frontier recipes remain
   mostly AdamW-family in FP32 state, sometimes with FP8 compute. Treat
   "new optimizer beats AdamW" claims as vendor-reported until reproduced

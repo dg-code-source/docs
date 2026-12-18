@@ -2845,6 +2845,18 @@ newly added refusal circuits, sycophancy features, or alignment shifts) while
 still inheriting SAE limits such as feature splitting and incomplete
 reconstruction.
 
+**SAE sparsity variants and attribution graphs:**
+
+- **BatchTopK SAEs:** enforce the $k$-active-latent budget across an entire
+  batch rather than per token, letting harder tokens allocate more active
+  features while holding average sparsity fixed.
+- **Matryoshka SAEs:** train nested dictionary prefixes simultaneously (small
+  inner dictionaries for broad concepts, larger outer dictionaries for
+  fine-grained ones) to curb *feature absorption* as dictionary width scales.
+- **Attribution graphs:** trace feature-to-feature causal edges across a
+  prompt using replacement models / transcoders rather than studying isolated
+  features in one layer.
+
 ### 14.4 Suggested exercise sequence
 
 1. **Logit lens** on 10 factual prompts; record at which layer the correct
@@ -3665,6 +3677,28 @@ observations, richer verifiers, and distributed rollout engines:
   - **OpenEnv / OpenSandbox:** standardized containerized environment interfaces
     for reproducible multi-turn tool/shell RL rollouts.
 
+### 1.15 Modern optimizers and evolutionary optimization (Muon, SOAP, AdEMAMix, Prodigy, AlphaEvolve)
+
+Beyond standard AdamW, newer optimizers and LLM-driven evolutionary loops
+target faster convergence, lower tuning overhead, and automated code/kernel
+discovery:
+
+- **Muon:** orthogonalizes momentum updates on 2D hidden weight matrices via
+  Newton–Schulz iterations while keeping AdamW for embeddings, heads, and 1D
+  parameters.
+- **SOAP:** combines Shampoo-style second-order Kronecker preconditioning with
+  Adam updates in the eigenbasis, improving conditioning at higher optimizer
+  compute/memory cost.
+- **AdEMAMix:** blends fast and slow exponential moving averages of gradients
+  so older gradient directions persist without destabilizing step sizes.
+- **Prodigy:** estimates the effective learning-rate scale adaptively during
+  training (D-Adaptation family), useful as a low-tuning baseline on small runs
+  before committing to a swept cosine/WSD schedule.
+- **AlphaEvolve (evolutionary coding agents):** pairs an LLM code generator
+  with automated evaluators and an evolutionary archive to iteratively mutate,
+  benchmark, and discover improved algorithms, kernels, and scheduling
+  heuristics against verifiable objective functions.
+
 <a id="p6s2"></a>
 ## 2. Changing models without retraining
 
@@ -3927,6 +3961,15 @@ density** across distinct stages rather than applying one static filter:
   high-density math, code, formal logic, balanced multilingual text, and
   synthetic reasoning/instruction-like formats. Annealing bridges raw
   next-token prediction and post-training (SFT/RLVR) without full retraining.
+- **Domain math, code & post-training benchmarks/recipes:**
+  - **FineMath / MegaMath:** open mathematical pretraining corpora combining
+    LLM-filtered web math (**FineMath**) with large-scale HTML/LaTeX-preserved
+    documents, math code, and synthetic QA (**MegaMath**, 370B+ tokens).
+  - **The Stack v2:** permissive multi-language source-code corpus with
+    repository-level provenance and opt-out controls.
+  - **OpenThoughts & Tülu 3:** transparent open reasoning-trajectory suites
+    (**OpenThoughts**) and end-to-end SFT + DPO + RLVR post-training recipes
+    (**Tülu 3**) for reproducible open-weight alignment.
 
 <a id="p6s4"></a>
 ## 4. Retrieval, context engineering and knowledge graphs
@@ -4026,6 +4069,12 @@ Layer these only when the measured failure mode justifies them:
   multi-hop associative retrieval without repeated LLM planning calls;
   **LightRAG** maintains dual-level (local entity + global theme) graph
   indexes for lower-cost incremental updates than full hierarchical GraphRAG.
+- **Late Chunking & fast lexical search (`BM25S`):** **Late Chunking** runs a
+  long-context embedding transformer over the full document *before* splitting
+  into chunks and mean-pooling token spans, preserving cross-chunk coreference
+  and global context in every chunk vector. For sparse retrieval without heavy
+  JVM search servers, **BM25S** precomputes sparse scoring matrices in pure
+  NumPy/SciPy for high-throughput Python lexical search.
 - **RAGAS-style evaluation:** decompose quality into retrieval quality (context
   precision, context recall), generation groundedness/faithfulness, answer
   relevance, and optionally answer correctness. Most implementations use LLM
@@ -4615,6 +4664,14 @@ aim for documented determinism level:
   deterministic decoding on a fixed engine or constrain outputs to structured
   formats and verify. Document determinism guarantees per engine; never claim
   identical outputs across batched/serving configs without measuring.
+- **Batch-invariant kernels:** because floating-point addition is
+  non-associative, varying batch size or split-KV reduction order normally
+  changes greedy (`temperature=0`) outputs. **Batch-invariant deterministic
+  inference** enforces fixed-order reductions across RMSNorm, matmul, and
+  attention kernels (exposed via flags such as `--enable-deterministic-inference`
+  in modern serving engines) so identical prompts yield bit-identical tokens
+  regardless of concurrent batch load—crucial for RL rollout-vs-trainer logprob
+  parity and replay debugging.
 
 ### 6.9 ML compilers and kernel autotuning (item 36)
 
@@ -4653,6 +4710,12 @@ aim for documented determinism level:
   such as vLLM and SGLang; **ThunderKittens** provides a compact 16×16
   register-tile CUDA C++ DSL targeting Hopper/Blackwell Tensor Cores and TMA
   for attention and SSM kernels.
+- **Programmable attention & 4-bit GEMM kernels (`FlexAttention`, `Marlin`):**
+  PyTorch **FlexAttention** lets engineers write custom score modifiers and
+  block-sparse masks in plain PyTorch that compile down to fused FlashAttention-
+  style kernels without writing CUDA C++; **Marlin** provides highly optimized
+  mixed-precision FP16×INT4 weight-only GEMM kernels widely used in serving
+  engines to keep batch/decode throughput near the memory-bandwidth ceiling.
 
 ### 6.10 Chip architecture (item 37)
 
@@ -4675,7 +4738,9 @@ aim for documented determinism level:
   scaling is limited by collective communication (all-reduce/all-gather) and
   topology; PCIe is slower. Multi-node LLM training often bottlenecked by
   network and synchronization, while single-stream local inference is
-  bottlenecked by memory bandwidth.
+  bottlenecked by memory bandwidth. **Ultra Ethernet (UEC)** extends standard
+  Ethernet with congestion control, packet spraying, and RDMA semantics tailored
+  to large-scale AI clusters as an open alternative to InfiniBand.
 - **Practical takeaway:** compare chips on memory bandwidth/capacity, supported
   low-precision tensor ops, software kernels for your model, interconnect,
   and power/cost—not TOPS alone. A chip with high peak compute but low memory
@@ -4845,6 +4910,23 @@ For production telemetry across engines, tools, and MCP hops, adopt the
 - Keep detailed prompt, completion, and tool-argument capture **opt-in** (disabled
   or redacted by default at collector processors) so observability traces do not
   become a PII or secret-leakage vector.
+
+**Agent tool-scaling, browser, and sandbox primitives:**
+
+- **Deferred tool loading (`Tool Search`) & Programmatic Tool Calling (PTC):**
+  when an agent faces hundreds of MCP/API tools, **deferred tool loading**
+  keeps only a lightweight index in context and loads full JSON schemas on
+  demand via search; **PTC** lets the model write a short sandboxed script
+  (loops, filtering, parallel tool calls) so only the final reduced result
+  enters the context window.
+- **Browser automation (`Playwright MCP`, `Stagehand`):** expose browser
+  navigation and accessibility-tree inspection over MCP (**Playwright MCP**) or
+  atomic `act`/`extract`/`observe` primitives with self-healing selectors
+  (**Stagehand**), always inside isolated browser profiles.
+- **Sandbox runtimes (`Firecracker`, `gVisor`, `Kata Containers`, `E2B`):**
+  prefer kernel/hypervisor isolation—KVM microVMs (**Firecracker**, **Kata
+  Containers**, or hosted **E2B** sandboxes) or user-space syscall interception
+  (**gVisor**)—over plain Docker containers when executing untrusted agent code.
 
 <a id="p6s7"></a>
 ## 7. Safety, security, privacy and supply chain
@@ -5182,6 +5264,15 @@ jailbreak benchmarks miss:
   untrusted emails, files, or web pages cause real environment state changes
   (unauthorized tool calls, exfiltration, or policy violations). Pair these
   with defense-in-depth containment controls (Sec. 7.4, Sec. 7.7).
+- **AI Control & Trusted Monitoring:** designs runtime safety protocols assuming
+  a powerful model might attempt to subvert constraints—for example, pairing an
+  untrusted frontier executor with a weaker, verified **trusted monitor** (plus
+  trusted editing, resampling, or debate) and red-teaming monitors against
+  adaptive subversion.
+- **Automated jailbreak search (`GCG`, `AutoDAN`, `Crescendo`):** beyond static
+  prompt lists, red-teaming evaluates gradient-based adversarial suffixes
+  (**GCG**), genetic/hierarchical prompt evolution (**AutoDAN**), and
+  multi-turn gradual escalation (**Crescendo**).
 
 ### 7.9 Governance and EU AI Act GPAI Code of Practice checklist
 
@@ -5604,6 +5695,7 @@ how tokens mix and how state/memory scales:
 | **Titans / Test-Time Training (TTT)** | Neural long-term memory module whose fast weights update via gradient/surprise steps at test time | Compresses ultra-long streams into adaptive weights instead of unbounded KV cache | Added test-time update complexity; less mature serving engines/batching |
 | **Ternary / BitNet b1.58** | Constrain weights natively to $\{-1, 0, 1\}$ during pretraining/QAT | Eliminates FP weight multiplications in favor of additions; drastic bandwidth/energy savings | Requires native ternary training from scratch or QAT; needs specialized kernels (`bitnet.cpp`) |
 | **Trainable sparse attention (`NSA` / `DSA` / `MoBA`)** | Learned block/token routing selects relevant KV blocks instead of dense $O(N^2)$ attention | Cuts prefill/decode FLOPs and KV traffic on 128K–1M+ contexts without rigid static windows | Dynamic block indexing requires custom kernels (e.g., FlashMoBA) to realize wall-clock speedups |
+| **Mamba-3 / RWKV-7 / xLSTM / RetNet** | Next-gen recurrent/linear sequence mixers (trapezoidal/MIMO complex state in Mamba-3, generalized delta rule in RWKV-7, exponential-gated matrix memory in xLSTM, multi-scale retention in RetNet) | Constant-size inference state and strong decode throughput with improved state tracking | Ecosystem/serving engine maturity lags standard Transformers; check kernel & checkpoint support |
 
 **SSM recurrence illustration (scalar state):** $h_t = \bar{A}_t h_{t-1} +
 \bar{B}_t x_t$, $y_t = C_t h_t$, where $\bar A_t, \bar B_t$ depend on the
@@ -6149,6 +6241,15 @@ Appendix A cover 2026 news and small-model/GGUF terms):
 | **SimPO / CPO** | Reference-free preference optimization using length-normalized log-prob margins (`SimPO`) or SFT-anchored contrastive loss (`CPO`). | [Part V §2.2](#p5s2) |
 | **WebArena / WorkArena / OSWorld** | Stateful interactive agent benchmarks across real browser apps (`WebArena`/`WorkArena`) and full desktop OSes (`OSWorld`). | [Part VI §5.4](#p6s5) |
 | **SPIFFE / SLSA / C2PA** | Cryptographic workload identity for agents (`SPIFFE`), build provenance attestations (`SLSA`), and signed media credentials (`C2PA`). | [Part VI §7.3](#p6s7) |
+| **FlexAttention / Marlin / Batch invariance** | PyTorch programmable attention compiler (`FlexAttention`), fast FP16×INT4 GEMMs (`Marlin`), and deterministic batch-size-invariant reduction kernels. | [Part VI §6.8–6.9](#p6s6) |
+| **Mamba-3 / RWKV-7 / xLSTM / RetNet** | Next-generation linear/recurrent sequence architectures with constant-size decode state and improved associative state tracking. | [Part VI §8.9](#p6s8) |
+| **Muon / SOAP / AdEMAMix / Prodigy** | Modern optimizers using orthogonalized momentum (`Muon`), Kronecker-Adam preconditioning (`SOAP`), dual-EMA gradients (`AdEMAMix`), and adaptive LR (`Prodigy`). | [Part VI §1.15](#p6s1) |
+| **AlphaEvolve** | Evolutionary LLM coding agent loop combining mutation, automated verification, and archive selection for algorithm/kernel discovery. | [Part VI §1.15](#p6s1) |
+| **Late Chunking / BM25S** | Embedding full documents before span pooling (`Late Chunking`) and precomputed NumPy/SciPy sparse retrieval (`BM25S`). | [Part VI §4.2](#p6s4) |
+| **FineMath / MegaMath / Stack v2 / OpenThoughts / Tülu 3** | Open math/code pretraining corpora and transparent reasoning/post-training (`SFT` + `DPO` + `RLVR`) pipelines. | [Part VI §3.3](#p6s3) |
+| **BatchTopK / Matryoshka SAE / Attribution graphs** | Batch-level sparse autoencoders, nested multi-scale SAEs curbing feature absorption, and prompt-level causal feature graphs. | [Part V §14.3](#p5s14) |
+| **Deferred Tool Loading / PTC / E2B** | On-demand tool schema search, single-script programmatic tool calling, and microVM/user-space agent sandboxes (`Firecracker`, `gVisor`, `E2B`). | [Part VI §6.14](#p6s6) |
+| **AI Control / Trusted Monitoring / GCG / AutoDAN** | Defensive oversight assuming untrusted capable models (`AI Control`) and automated adversarial jailbreak search methods. | [Part VI §7.8](#p6s7) |
 
 ### 10.5 Dated news vs timeless handbook: editorial split (item 60)
 
