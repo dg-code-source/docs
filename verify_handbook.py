@@ -87,9 +87,39 @@ def prose_lines(text: str):
     return out
 
 
+def check_split_sync(root: Path) -> list[str]:
+    """Verify Part I and Parts V-VI in llm-2026-complete.md match split files."""
+    comp_path = root / "llm-2026-complete.md"
+    news_path = root / "llm-news-2026.md"
+    hb_path = root / "llm-extended-handbook.md"
+    for p in (comp_path, news_path, hb_path):
+        if not p.is_file():
+            return [f"Missing file for sync check: {p}"]
+    comp = comp_path.read_text(encoding="utf-8").splitlines()
+    news = news_path.read_text(encoding="utf-8").splitlines()
+    hb = hb_path.read_text(encoding="utf-8").splitlines()
+    errors: list[str] = []
+    try:
+        p1_start = comp.index("# Part I — Major LLM News — 2026")
+        p1_end = comp.index("## Practical companion to Part I (Parts V–VI)")
+        p5_start = comp.index('<a id="part5"></a>')
+    except ValueError as exc:
+        return [f"Sync boundary missing in {comp_path.name}: {exc}"]
+    if comp[p1_start + 1 : p1_end - 2] != [""] + news[2:] + [""]:
+        errors.append("Part I in llm-2026-complete.md diverges from llm-news-2026.md")
+    if comp[p5_start:] != hb[43:]:
+        errors.append("Parts V-VI in llm-2026-complete.md diverge from llm-extended-handbook.md")
+    return errors
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="+")
+    ap.add_argument(
+        "--check-sync",
+        action="store_true",
+        help="Verify llm-2026-complete.md Part I and Parts V-VI match split editions.",
+    )
     args = ap.parse_args()
     failures = 0
     for filename in args.files:
@@ -162,6 +192,13 @@ def main() -> int:
         if missing:
             print(f"  Missing link targets: {', '.join(missing[:50])}")
         failures += len(errors) + len(missing)
+    if args.check_sync:
+        sync_errors = check_split_sync(Path(args.files[0]).resolve().parent)
+        for err in sync_errors:
+            print(f"sync: {err}")
+        if not sync_errors:
+            print("sync: llm-2026-complete.md matches llm-news-2026.md and llm-extended-handbook.md")
+        failures += len(sync_errors)
     return 1 if failures else 0
 
 

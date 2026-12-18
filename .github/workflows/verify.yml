@@ -1,0 +1,20 @@
+name: Verify Documentation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify Markdown syntax, links, tables, and split sync
+        run: python3 verify_handbook.py --check-sync llm-2026-complete.md llm-extended-handbook.md llm-news-2026.md
+      - name: Run executable handbook snippet tests
+        run: python3 -m unittest -v test_handbook_snippets.py

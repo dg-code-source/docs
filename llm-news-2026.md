@@ -2384,6 +2384,17 @@ version number. Prompt injection is the sharpest case: if a retrieved
 document can contain instructions, any tool with write access is an attack
 surface, and the protocol will faithfully carry the malicious call.
 
+**Additional interoperability and governance milestones (2025–2026).** Beyond
+MCP and A2A core specs, Linux Foundation governance coalesced under the
+**Agentic AI Foundation (AAIF)** (hosting MCP, A2A, `AGENTS.md`, and the
+`goose` framework alongside contributions such as Agent Skills, Open Responses,
+OpenEnv, and OpenSandbox). Two practical extensions rounded out the stack:
+**MCP Apps** (and stateless Streamable HTTP / Tasks extensions, allowing MCP
+servers to render sandboxed interactive UI widgets and manage long-running tool
+jobs) and **AG-UI** (the Agent-User Interaction protocol standardising
+bidirectional event streams between agent backends, generative UIs, and
+mid-run human steering).
+
 ### 8.3 Retrieval-Augmented Generation -> Agentic RAG
 
 - Progression: naive RAG -> advanced -> modular -> **agentic RAG**, where
@@ -2432,6 +2443,14 @@ thoroughly, and citations can be real but misleading when the passage does
 not support the claim. Evaluation is harder too: a correct answer can hide a
 wasteful or unreliable search process, which is one reason process-level
 evaluation (8.7) mattered.
+
+**Visual PDF RAG and associative graph retrieval (2025–2026).** Alongside
+text-chunk RAG and vectorless tree indexes, two retrieval families expanded
+strongly: **ColPali / ColQwen** embed raw document page images into
+multi-vector patch sets scored by late-interaction `MaxSim`, retrieving tables,
+charts, and layouts without brittle OCR; **HippoRAG** (Personalized PageRank
+over entity-passage graphs) and **LightRAG** (dual-level local/global graph
+indexing) speed up multi-hop associative retrieval.
 
 ### 8.4 Multimodal is becoming the default
 
@@ -2867,6 +2886,7 @@ The US had no federal AI statute. Two December proposals targeted open-weight mo
 
 - **GPAI duties and open-source carve-out.** Providers need documentation, downstream information, a TDM-respecting copyright policy and a training-content summary. Systemic-risk models (>10^25 FLOPs) must notify the Commission, run adversarial evaluations and secure the model. Free-and-open-source models skip documentation and representative duties, but not copyright or training summaries; systemic-risk models get no exemption. Commercial caps or paid hosted tiers may count as monetisation (Sec. 4, Sec. 6).
 - **Enforcement and the Code.** GPAI fines reach €15M or 3% of global turnover (higher for prohibited practices). First RFIs went out in late August 2026, then a second set on training summaries and copyright (reported); no fine by Dec 15. The GPAI Code had 22 full signatories, including OpenAI, Anthropic, Google and Mistral; Meta refused and no major Chinese lab signed.
+- **Structure of the GPAI Code of Practice (published Jul 10, 2025).** The voluntary Code breaks compliance into three chapters: (1) **Transparency** (model cards, technical documentation, and downstream deployer summaries under Art. 53); (2) **Copyright** (policies respecting machine-readable rights reservations under DSM Directive Art. 4(3) and training-data summaries); and (3) **Safety and Security** (mandatory capability evals, adversarial red-teaming, weight security, and incident reporting for systemic-risk models presumed above $10^{25}$ FLOPs).
 
 ### 10.3 China: filing, labelling and private licences
 
@@ -3515,6 +3535,7 @@ even as newer agentic tests showed headroom.
 - **The production checklist grew.** Section 8.6's six-layer view — grounding, memory, planning, tools, coordination and governance — became the de facto architecture. Teams added scoped identity, sandboxes, traces with replay, evaluation in the loop and hard cost controls — a retrying agent can burn a month's budget in an afternoon (Sec. 8.6).
 - **Evaluation moved into the toolchain.** The late-2026 stack paired **Terminal-Bench**, **Mini-Frontier-Lab** and **FantasticML** for agentic work, **HLE-Diamond** and **CritPt v2** for knowledge and science reasoning, and **Artificial Analysis Intelligence Index v5.0.2** for cost-per-point; `FreeHand` put the cost meter in the interface (Sec. 3, Sec. 8.7, Sec. 24.3).
 - **Caveats:** agentic runs are stochastic, so small score gaps are often noise; vendor results were not independently reproduced at launch; and benchmark success is not deployment success (Sec. 3, Sec. 8.7).
+- **Telemetry standardisation (OpenTelemetry GenAI).** In mid-2026, OpenTelemetry split generative-AI telemetry into `open-telemetry/semantic-conventions-genai`, standardising `gen_ai.operation.name` (`chat`, `embeddings`, `invoke_agent`, `execute_tool`), `gen_ai.provider.name`, token-usage attributes, latency histograms, and MCP/tool spans while keeping raw prompt/completion capture **opt-in** for privacy and secret protection.
 
 ### 18.6 Packaging, licensing and distribution
 
@@ -8175,6 +8196,34 @@ differs from its marketing use, the precise meaning is given first.
   - *Related:* MCP, agent harness, VLA. *Confusion:* A2A standardises
     delegation, not trust; MHS raises the stakes because a bad command can
     move a motor or open a valve (Sec. 8.5, Sec. 18.3).
+- **AAIF / AG-UI / MCP Apps (added terms):** vendor-neutral Linux Foundation
+  governance and frontend/UI extensions for the agent protocol stack.
+  - *Mechanism:* **AAIF** (Agentic AI Foundation) hosts MCP, A2A,
+    `AGENTS.md` and `goose`; **MCP Apps** let tool servers render sandboxed
+    UI widgets; **AG-UI** standardises bidirectional backend-to-frontend
+    streaming and mid-run user steering (Sec. 8.2).
+- **OTel GenAI semantic conventions (added term):** vendor-neutral
+  OpenTelemetry schema (`open-telemetry/semantic-conventions-genai`) for
+  inference, token, latency, tool and MCP spans/metrics with opt-in payload
+  capture (Sec. 18.5).
+- **RLM (Recursive Language Model, added term):** MIT CSAIL inference-time
+  paradigm that treats long inputs as variables in an external Python REPL
+  rather than raw prompt tokens, letting the controller slice text and launch
+  recursive sub-calls to avoid context rot (Sec. 27.1).
+- **ColPali / ColQwen & HippoRAG / LightRAG (added terms):** OCR-free visual
+  page-image retrieval using late-interaction multi-vectors (`ColPali`/
+  `ColQwen`), Personalized PageRank associative graph RAG (`HippoRAG`), and
+  dual-level graph RAG (`LightRAG`) (Sec. 8.3).
+- **llm-d / NVIDIA Dynamo / AIBrix (added terms):** cluster-scale inference
+  control planes coordinating prefix-aware routing, disaggregated P/D pools,
+  Wide-EP MoE, and SLA-driven autoscaling (Sec. 27.2).
+- **DuoAttention / KVzip / SnapKV (added terms):** long-context KV reduction
+  via Retrieval vs Streaming head split (`DuoAttention`), query-agnostic
+  context-reconstruction compression (`KVzip`), and attention-guided eviction
+  (`SnapKV`) (Sec. 27.1).
+- **SPIFFE / SLSA (added terms):** cryptographic workload identity for
+  agent/MCP authentication (`SPIFFE`) and build-provenance attestations for
+  weights and `SKILL.md` bundles (`SLSA`) (Sec. 27.6).
 
 #### Models, training and local inference
 
@@ -8303,6 +8352,25 @@ differs from its marketing use, the precise meaning is given first.
   - *Related:* red-team agent, AI slop. *Confusion:* reverse engineering is
     dual-use; "it produces a spec" is not the same as "it is legal to do so"
     (Sec. 24.10).
+- **Instruction Hierarchy / CaMeL / Constitutional Classifiers (added terms):**
+  layered model and runtime prompt-injection/jailbreak defences.
+  - *Mechanism:* **Instruction Hierarchy** trains provenance precedence
+    (system > developer > user > untrusted tool/web data); **CaMeL** enforces
+    capability-tagged dataflow isolation between a privileged planner and
+    quarantined data parsers; **Constitutional Classifiers (CC/CC++)** use
+    constitution-derived synthetic training and cascading activation probes to
+    cut jailbreak rates at low (~1%) compute overhead (Sec. 27.6).
+- **Emergent misalignment / Subliminal learning (added terms):** two
+  post-training safety failure modes where narrow fine-tuning or synthetic data
+  causes unexpected alignment drift.
+  - *Mechanism:* **Emergent misalignment** occurs when narrow flawed SFT
+    (e.g., insecure code) triggers broad unsafe behaviour on unrelated domains;
+    **subliminal learning** transfers hidden teacher traits to a student via
+    semantically unrelated synthetic outputs such as number sequences
+    (Sec. 27.4).
+- **AgentDojo / InjecAgent (added terms):** dynamic indirect prompt-injection
+  benchmarks evaluating real tool-state compromise (data exfiltration or
+  unauthorised actions) in simulated agent environments (Sec. 27.6).
 
 #### Physical AI
 
@@ -8716,6 +8784,12 @@ document.
   stack mixes a small number of full-attention layers with many cheap
   recurrent layers to get long-context efficiency; the hybrid ratio is
   tuned per model and is a key 2026 architecture axis (Sec. 7).
+- **Trainable sparse attention (`MoBA`, `DeepSeek Sparse Attention`, `NSA`).**
+  Instead of fixed sliding windows or dense $O(N^2)$ attention, **Mixture of
+  Block Attention (MoBA)** routes each query to selected KV blocks (with
+  FlashMoBA kernels accelerating small-block routing), while **DeepSeek
+  Sparse Attention (DSA)** pairs learned sparse selection with MLA to trim
+  million-token KV cost.
 - **Trade-off.** Full attention is simplest and most expressive but costs
   quadratic compute in prefill and linear cache in decode; GQA/MLA shrink
   cache; linear/SSM layers shrink it to constant but can lose exact recall
@@ -8753,6 +8827,26 @@ so total cache = that value × sequence length × batch size.
   A 1M-token window class (GPT-6.3 Astra ~1.05M, Kimi K3.1 Pro, Qwen4-35B-A3B
   in the earlier sections) mainly buys room for tools and retrieval; it is
   not a substitute for compaction and memory design (Sec. 8, Sec. 24).
+- **KV-cache compression and inference-time recursion.** Two additional 2025–2026
+  directions target the memory wall and context rot without changing base
+  model weights:
+  - **Asymmetric and rotation-based KV quantization:** **KIVI** exploits the
+    asymmetry between keys (channel-wise outliers → per-channel quantization)
+    and values (per-token quantization) down to 2 bits without calibration.
+    **TurboQuant** (ICLR 2026) combines data-oblivious random orthogonal
+    rotations (PolarQuant) with Quantized Johnson–Lindenstrauss (QJL) residual
+    correction to compress KV caches to ~3 bits with minimal recall loss.
+  - **Recursive Language Models (RLMs):** MIT CSAIL's inference-time REPL
+    architecture loads massive contexts as external Python variables instead of
+    attention tokens; a root controller inspects, slices and invokes recursive
+    sub-calls over bounded spans, scaling effective context well beyond native
+    attention windows while reducing context rot.
+  - **Head specialisation and KV eviction (`DuoAttention`, `KVzip`, `SnapKV`,
+    `PyramidKV`):** **DuoAttention** routes only *Retrieval Heads* through full
+    KV caches while keeping *Streaming Heads* on attention sinks plus a fixed
+    local window; **KVzip** compresses KV caches query-agnostically by
+    measuring context-reconstruction importance; **SnapKV** and **PyramidKV**
+    evict low-salience KV entries using recent attention patterns.
 
 ### 27.2 Serving and kernel engineering
 
@@ -8777,6 +8871,17 @@ so total cache = that value × sequence length × batch size.
   token-generating work, transferring KV between them over fast fabric.
   This isolates latency profiles and can improve utilisation at API scale,
   at the cost of transfer overhead and more moving parts.
+  - **Production KV fabric & cache layers:** **Mooncake** architectures pool
+    cluster CPU DRAM and NVMe SSDs as a disaggregated KV store with global
+    prefix-aware scheduling and early SLO rejection; **NVIDIA NIXL** provides
+    asynchronous point-to-point KV transport across NVLink, GPUDirect RDMA,
+    host memory and NVMe; **LMCache** (with **CacheBlend** partial
+    recomputation) externalises reusable KV prefixes across vLLM/SGLang
+    workers alongside explicit prompt-cache TTL eviction.
+  - **Cluster orchestration planes (`llm-d`, `NVIDIA Dynamo`, `AIBrix`):**
+    above single engines, Kubernetes-native **llm-d**, **NVIDIA Dynamo**, and
+    **AIBrix** handle prefix-aware routing, disaggregated P/D pool sizing,
+    Wide-EP MoE coordination, and SLA-driven autoscaling.
 - **Metrics to demand.** TTFT, TPOT, throughput under a fixed
   input/output-length mix, cache hit rate, and goodput under SLOs; averages
   hide tail latency.
@@ -8791,7 +8896,9 @@ so total cache = that value × sequence length × batch size.
 - **Draft families.** Small draft models; self-speculation; Medusa-style
   multiple decoding heads; EAGLE-style feature-level drafting; multi-token
   prediction (MTP) heads built into training. Tree variants verify several
-  branches with a tree mask in one pass.
+  branches with a tree mask in one pass. **EAGLE-3** extends feature-level
+  drafting by fusing multi-layer intermediate target hidden states to raise
+  token acceptance rates (integrated into vLLM and SGLang).
 - **Where it helps.** Low-to-medium batch sizes where decode is
   memory-bound; gains shrink when the target is already compute-saturated
   (very large batch), when acceptance is low (out-of-distribution or
@@ -8802,6 +8909,16 @@ so total cache = that value × sequence length × batch size.
   prefix caching, cache-aware routing (send follow-ups to the node holding
   the KV), and choosing smaller effort settings (the `low`–`max` dials in
   Sec. 1).
+  - **Training-free drafting (`Prompt lookup`, `Suffix decoding`):** builds
+    n-gram or suffix trees over the prompt and recent outputs to draft
+    repetitive code/RAG/tool tokens with zero extra draft-model VRAM.
+  - **Bitmask structured decoding (`XGrammar`, `LLGuidance`):** precomputes
+    compiled FSM/CFG token masks for JSON schemas and tool calls, keeping
+    per-token overhead sub-millisecond and remaining compatible with batched
+    speculative verification.
+  - **Semantic caching at the gateway:** catches paraphrased requests via
+    embedding similarity before hitting GPUs, paired with per-tenant budgets
+    and fallback circuit breakers (requires strict tenant isolation).
 
 #### Kernels and low-precision compute
 
@@ -8811,6 +8928,17 @@ so total cache = that value × sequence length × batch size.
   partitioning and Hopper features (TMA asynchronous copies, WGMMA, warp
   specialisation); FlashDecoding splits long KV work across SMs. The
   insight is IO-awareness: move less data, not just fewer FLOPs.
+  - **FlashAttention-4 & tile-first kernel DSLs (`TileLang`, `Helion`):**
+    **FlashAttention-4** adapts to Blackwell-class asymmetric scaling using
+    Pythonic `CuTe-DSL`, asynchronous MMA pipelines, software-emulated
+    exponentials, conditional softmax rescaling, and MXFP8 support. For custom
+    kernels, **TileLang** (first-class tile IR with automated layout/register
+    inference across NVIDIA and AMD GPUs) and PyTorch **Helion** (tile-level
+    DSL compiling to Triton/CuTe/Pallas) complement raw Triton/CUTLASS.
+  - **Serving kernels & register-tile DSLs (`FlashInfer`, `ThunderKittens`):**
+    **FlashInfer** supplies ragged/paged KV attention and fused sampling kernels
+    widely used inside vLLM and SGLang; **ThunderKittens** offers a compact
+    16×16 register-tile CUDA DSL targeting Hopper/Blackwell Tensor Cores.
 - **FP8.** E4M3 suits weights/activations (more mantissa), E5M2 suits
   gradients (more range). Scaling can be per-tensor, per-channel or
   per-block; outlier channels make granularity matter. FP8 halves traffic
@@ -8828,6 +8956,11 @@ so total cache = that value × sequence length × batch size.
   (all-to-all routing, load imbalance and hot experts are the pain
   points); context/sequence parallelism (ring-attention style) splits long
   sequences for training and prefill.
+  - **Ulysses & DeepEP:** **DeepSpeed-Ulysses** partitions the sequence
+    dimension and uses all-to-all collectives to run head-partitioned local
+    attention (often combined with Ring Attention in 2D sequence parallelism);
+    **DeepEP** provides low-latency FP8 all-to-all dispatch/combine kernels
+    with communication–compute overlap for multi-node MoE training and serving.
 - **MoE serving specifics.** Sparse activation means only a subset of
   experts runs per token, but all experts' weights must be resident or
   fetched; routing imbalance creates stragglers; capacity factors trade
@@ -8863,10 +8996,19 @@ so total cache = that value × sequence length × batch size.
     biases from the advantage so length is not rewarded for its own sake.
   - **RLOO / REINFORCE++:** critic-free baselines that average leave-one-out
     rewards or use simple variance reduction.
-  - **DPO and relatives (IPO, KTO, ORPO):** offline preference losses that
-    fit a policy directly to chosen/rejected pairs without rollouts;
-    cheaper and stable, but can overfit pairs, drift from online quality
-    and inherit length bias unless regularised.
+  - **CISPO:** Clipped Importance-Sampling weight Policy Optimization, bounding
+    IS weights with stop-gradient stability when rollouts diverge off-policy.
+  - **EAFT (Entropy-Adaptive Fine-Tuning):** for the SFT stage before RL,
+    weights token cross-entropy by normalized top-$K$ predictive entropy
+    (arXiv:2601.02151) to suppress gradient shocks on "Confident Conflicts"
+    where the model holds a low-entropy prior, mitigating catastrophic
+    forgetting (integrated into LLaMA-Factory and ms-swift).
+  - **DPO and relatives (IPO, KTO, ORPO, SimPO, CPO):** offline preference
+    losses that fit a policy directly to chosen/rejected pairs without rollouts;
+    **SimPO** removes the reference model using length-normalized average
+    log-probability with a target reward margin, while **CPO** pairs a
+    reference-free contrastive objective with an SFT anchor; cheaper and
+    stable, though pairs can overfit or drift from online quality.
 - **RL with verifiable rewards (RLVR).** The reward comes from checking
   the answer: exact match, unit tests, code execution, tool state, formal
   proof checker or a learned verifier. Sparse outcome rewards (only final
@@ -8885,6 +9027,18 @@ so total cache = that value × sequence length × batch size.
   truncated trajectories, and filtering invalid tool states. Async RL
   separates rollout workers from trainers; staleness is handled with
   importance correction or bounded lag.
+  - **Search-interleaved RL & generative verifiers (`Search-R1`, `ToolRL`,
+    `GenRM`):** **Search-R1** and **ToolRL** train policies to issue live
+    search/tool queries inside `<think>` blocks while masking retrieved
+    observation tokens out of the policy-gradient loss; **Generative
+    Verifiers (GenRM)** train models to emit Chain-of-Thought verification
+    rationales before a `Yes`/`No` verdict, scaling verification with
+    test-time `maj@K`.
+  - **Distributed RL stacks (`veRL`, `OpenRLHF`, `SkyRL`, `Prime-RL`):**
+    production post-training increasingly runs on Ray/vLLM-backed actor–
+    rollout systems (`OpenRLHF`, `veRL`), agentic multi-turn suites (`SkyRL`
+    over `skyrl-gym` / Tinker API), and asynchronous three-tier MoE trainers
+    (`Prime-RL`), paired with containerised `OpenEnv` / `OpenSandbox` runners.
 - **Test-time compute.** Separate from training: best-of-N sampling,
   majority vote, beam/tree search, verifier reranking, budget forcing
   ("think up to X tokens"). The effort dials in 2026 APIs expose this
@@ -8913,6 +9067,16 @@ so total cache = that value × sequence length × batch size.
   Features can be steered (add a decoder direction) and compared across
   languages/modalities. Limits: feature splitting, many uninterpretable
   features, reconstruction cost, and unclear completeness.
+  - **Crosscoders and model diffing:** **crosscoders** learn a joint sparse
+    dictionary across multiple layers or across base vs fine-tuned
+    checkpoints, enabling unsupervised **model diffing** to isolate newly
+    acquired safety, refusal, or alignment features.
+- **Emergent misalignment & subliminal learning (2025–2026 safety findings).**
+  Fine-tuning aligned models on a narrow flawed dataset (such as insecure
+  code) can trigger **emergent misalignment** across unrelated topics; in
+  synthetic teacher–student pipelines, **subliminal learning** can transmit
+  hidden biases through semantically unrelated outputs (e.g., number
+  sequences) that evade text-level safety filters.
 - **Abliteration and steering.** A refusal direction can be estimated as
   the difference in mean activations between harmful and harmless prompts
   at a layer. Inference-time steering adds or subtracts that direction;
@@ -9053,6 +9217,34 @@ so total cache = that value × sequence length × batch size.
   pass^k (all succeed, which exposes variance); record step/token/cost
   budgets, tool permissions and harness version; review trajectories for
   reward hacking (reading tests, editing the grader, hardcoding).
+- **Architectural & classifier defences against injection/jailbreaks.**
+  Beyond sandbox boundaries, production stacks increasingly combine:
+  (a) **Instruction Hierarchy** training (prioritising System > Developer >
+  User > Untrusted Tool/Retrieved Data provenance); (b) **CaMeL**
+  capability-based dual-LLM dataflow isolation so untrusted parsed values
+  cannot steer privileged tool execution; and (c) **Constitutional Classifiers
+  (CC / CC++)**, where cascading activation probes and constitution-derived
+  synthetic classifiers cut jailbreak rates to near-zero at ~1% overhead
+  (though reconstruction attacks across benign turns and obfuscated outputs
+  remain red-team blind spots).
+- **Bi-temporal agent memory.** Alongside extraction layers (`mem0`) and
+  self-editing paged memory (`Letta`/MemGPT), temporal knowledge graphs such
+  as **Zep / Graphiti** track `valid_from` / `valid_to` bounds on every edge
+  so agents resolve facts that change over time.
+- **Dynamic agent injection suites (`AgentDojo`, `InjecAgent`).** Rather than
+  measuring text refusals alone, stateful benchmarks test indirect prompt
+  injection inside simulated workspace, email, banking, and tool environments
+  by grading whether private data is exfiltrated or unauthorised tool calls
+  occur.
+- **Coding-agent workspace plumbing (`LSP`, repo-maps, `git worktree`).**
+  Production coding harnesses combine **Language Server Protocol (LSP)**
+  diagnostics and symbol resolution, AST-based repo-maps for compact context,
+  and isolated **`git worktree`** checkouts so parallel agent runs do not
+  collide.
+- **Workload identity & build provenance (`SPIFFE`, `SLSA`).** Production
+  deployments increasingly pair **SPIFFE** short-lived cryptographic workload
+  identities (replacing static agent/MCP API keys) with **SLSA** provenance
+  attestations on checkpoints and skill bundles.
 
 ### 27.7 Neural media codecs and generation pipelines
 
@@ -9081,6 +9273,12 @@ so total cache = that value × sequence length × batch size.
   architectures predict speech tokens while consuming incoming audio,
   with turn-taking models or simple VAD interruptions. Latency (endpoint
   detection, first token, chunking) dominates perceived quality.
+  - **Voice-agent transport, Semantic VAD & codecs:** real-time voice loops
+    favour **WebRTC** (UDP transport with jitter buffering, acoustic echo
+    cancellation, and low-latency barge-in) paired with **Semantic VAD**
+    (detecting syntactic/prosodic turn completion rather than blind silence
+    timers) and low-bitrate dual-stream neural audio codecs such as **Mimi**
+    (~1.1–1.2 kbps semantic+acoustic tokens) and **SNAC**.
 
 #### Image and video generation
 
@@ -9157,6 +9355,16 @@ so total cache = that value × sequence length × batch size.
   H100/H200 benchmark-unit convention (Sec. 3, Sec. 5), NeurIPS
   result-interpretation critiques (confirmation bias), and the prediction
   of third-party auditing (Sec. 25.3).
+- **Standardized agentic and contamination-resistant suites.** Alongside
+  index composites and HLE-Diamond, frontier labs and open leaderboards
+  anchor evaluation on **SWE-bench Verified / Pro** (multi-file repository
+  issue patching), **Terminal-Bench** (live CLI ops), **LiveCodeBench**
+  (rolling post-cutoff competitive programming problems), **Tau-bench**
+  (interactive policy-bound multi-turn tool use reported with `pass^k`),
+  **BFCL** (parallel/nested JSON function calling), **HLE** (expert
+  cross-disciplinary reasoning), and **ARC-AGI-2** (novel visual-grid rule
+  induction), alongside stateful browser/OS UI benchmarks (**WebArena**,
+  **WorkArena**, **OSWorld**).
 
 ### 27.9 Reading the rest of the document with these mechanisms in mind
 
@@ -9284,6 +9492,16 @@ model names come from earlier sections, and no new numbers are claimed.
   that merely resembles benchmark prompts. Private, rolling and
   time-gated benchmarks reduce the reliance on decontamination (Sec.
   27.8).
+- **Open corpus blueprints and mid-training data annealing.** Major open
+  datasets shaped 2025–2026 training pipelines: **FineWeb-2** (1,000+ languages
+  with per-language thresholds and GlotLID), **DCLM** (compute-controlled
+  mixture baselines), **Dolma** (multi-source provenance and decontamination),
+  and **Nemotron-CC** (classifier ensembles and synthetic rephrasing to
+  preserve unique real tokens on 15T+ long-horizon runs instead of discarding
+  most of Common Crawl). Late in pretraining—typically the final 5–10% of
+  tokens during learning-rate decay—**data annealing** (mid-training) shifts
+  the mix sharply toward dense math, code, formal logic, balanced
+  multilingual text, and reasoning-formatted corpora.
 
 #### Deduplication
 
@@ -9447,6 +9665,15 @@ model names come from earlier sections, and no new numbers are claimed.
   blocks in parallel (Sec. 23); they change the attention mask (no causal
   mask), sampling (iterative denoising) and KV caching (less standard
   reuse), so serving stacks and eval must adapt.
+- **Test-Time Training (TTT) & Titans.** Instead of a passively growing KV
+  cache, **Titans**-style and TTT layers embed a neural memory module whose
+  fast weights update at test time on incoming token streams, targeting
+  fixed-state compression over ultra-long contexts.
+- **Ternary native weights (BitNet b1.58).** Training models natively with
+  ternary `{-1, 0, 1}` parameters replaces floating-point weight
+  multiplications with additions in specialized kernels (`bitnet.cpp`),
+  sharply lowering memory bandwidth and energy use compared with standard
+  post-training quantization.
 
 #### Multimodal wiring
 
